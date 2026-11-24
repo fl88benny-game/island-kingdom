@@ -1,0 +1,4 @@
+.dot-wellbeing { background: #92c9ae; }
+.chip[data-island-chip="wellbeing"] { border-color: #b2d7bd; }
+.island-chips { flex-wrap: wrap; }
+.views [data-view="wellbeing"] { grid-column: 1 / -1; }

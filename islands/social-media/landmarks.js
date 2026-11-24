@@ -1,0 +1,16 @@
+export { createTrustedBench } from './island1-kindness/trustedBench.js';
+export { createPrivacyBooth } from './island1-kindness/privacyBooth.js';
+export { createPoliteCafe } from './island1-kindness/politeCafe.js';
+export { createEmojiPostbox } from './island1-kindness/emojiPostbox.js';
+export { createFootprintMuseum } from './island2-brand/footprintMuseum.js';
+export { createPauseGate } from './island2-brand/pauseGate.js';
+export { createAvatarStudio } from './island2-brand/avatarStudio.js';
+export { createKindnessMirror } from './island2-brand/kindnessMirror.js';
+export { createNewsTower } from './island3-factcheck/newsTower.js';
+export { createSourceLab } from './island3-factcheck/sourceLab.js';
+export { createTruthBoard } from './island3-factcheck/truthBoard.js';
+export { createAdNewsKiosk } from './island3-factcheck/adNewsKiosk.js';
+export { createGameArena } from './island4-arcade/gameArena.js';
+export { createAvatarTent } from './island4-arcade/avatarTent.js';
+export { createHobbyClub } from './island4-arcade/hobbyClub.js';
+export { createUnityBridge } from './island4-arcade/unityBridge.js';

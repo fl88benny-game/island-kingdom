@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#deebe9">
+  <title>Social Media Archipelago — Seven-Island Preview</title>
+  <link rel="stylesheet" href="./preview.css">
+  <style>
+    .view-switch{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.view-switch button{font-size:11px;padding:8px}.network-controls{display:grid;gap:12px;margin:20px 0 4px;padding:16px 0;border-top:1px solid #dce5da;border-bottom:1px solid #dce5da}
+    .network-controls label{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer}
+    .network-controls input{width:17px;height:17px;accent-color:#548f85;margin:0}
+    .panel{max-height:calc(100dvh - 60px);overflow-y:auto}
+    .network-status{font-size:11px;line-height:1.5;color:#52736d;margin:0}
+    @media(max-width:750px){.network-controls{gap:8px;margin-top:10px;padding:10px 0}.network-controls label{font-size:12px}.network-status{font-size:10px}.panel{max-height:calc(100dvh - 190px)}}
+  
+    @media(max-width:750px){.panel{top:18px;bottom:auto;width:220px;max-height:calc(100dvh - 75px)}.intro{max-width:calc(100vw - 255px)}.intro h1{font-size:22px}.view-switch button{font-size:10px;padding:7px 8px}.network-controls{margin-top:7px}.network-status{font-size:10px}}
+  </style>
+  <script type="importmap">
+    {"imports":{"three":"./islands/social-media/vendor/three.module.js","three/addons/":"./islands/social-media/vendor/"}}
+  </script>
+</head>
+<body>
+  <main id="view" aria-label="Interactive 3D islands"></main>
+  <header class="intro"><span class="eyebrow">THE ISLAND KINGDOM / FIELD GUIDE</span><h1>Share with care.<br>Grow together.</h1><p>Seven islands. Two connected worlds.<br>Walk the Starlight Gateway.</p></header>
+  <aside class="panel" aria-label="Preview controls">
+    <div class="panel-heading"><span class="eyebrow">EXPLORE & INSPECT</span><span class="badge">7 ISLANDS</span></div>
+    <h2>Social Media<br>Archipelago</h2>
+    <div class="time-row"><label for="time">Time of Day</label><output id="clock" for="time">15:00</output></div>
+    <input id="time" type="range" min="0" max="24" step="0.05" value="15" aria-label="Time of Day">
+    <div class="range-labels"><span>00:00</span><span>12:00</span><span>24:00</span></div>
+    <p id="day-state" class="state">Afternoon light</p>
+    <div class="rule"></div>
+    <label for="landmarks">Find a landmark</label>
+    <select id="landmarks"><option value="">Choose a landmark</option></select>
+    <div class="view-switch"><button data-view="full" type="button">Full Kingdom</button><button data-view="cyber" type="button">Cyber Safety</button><button data-view="social" type="button">Social Media</button></div><button id="reset" type="button">Reset view</button>
+    <div class="network-controls" role="group" aria-label="Navigation tests">
+      <label><input id="show-paths" type="checkbox" autocomplete="off">Show Walkable Paths</label>
+      <label><input id="roaming-npcs" type="checkbox" checked>Toggle Roaming NPCs</label>
+      <p id="route-status" class="network-status" role="status">Checking connected paths...</p><p id="roam-status" class="network-status" aria-live="polite">4 roaming villagers · 0/9 bridges explored</p>
+    </div>
+    <p class="hint">Drag to orbit · Scroll to zoom<br>Right-drag to pan · Click to inspect</p>
+    <div class="legend"><span><i class="hazard"></i>Hazard</span><span><i class="defense"></i>Defense</span><span><i class="landmark"></i>Landmark</span></div>
+  </aside>
+  <section id="card" class="card" hidden aria-live="polite" aria-atomic="true">
+    <button id="close" aria-label="Close landmark details" type="button">×</button>
+    <span id="card-type" class="eyebrow"></span><h2 id="card-name"></h2><p id="card-island"></p>
+  </section>
+  <footer><span class="dot"></span>31 landmarks to discover<span class="footer-note">A little world. A stronger you.</span></footer>
+  <div id="status" role="status">Building your island world…</div>
+  <script type="module" src="./islands/social-media/preview.js"></script>
+  <script>if(location.protocol==='file:'){document.getElementById('status').textContent='Start the local server with npm start, then open http://localhost:4173/preview-social-media.html.'}</script>
+</body>
+</html>

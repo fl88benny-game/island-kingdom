@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#deebe9">
+  <title>Cyber Safety Archipelago — Island Preview</title>
+  <link rel="stylesheet" href="./preview.css">
+  <style>
+    .network-controls{display:grid;gap:12px;margin:20px 0 4px;padding:16px 0;border-top:1px solid #dce5da;border-bottom:1px solid #dce5da}
+    .network-controls label{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer}
+    .network-controls input{width:17px;height:17px;accent-color:#548f85;margin:0}
+    .panel{max-height:calc(100dvh - 60px);overflow-y:auto}
+    .network-status{font-size:11px;line-height:1.5;color:#52736d;margin:0}
+    @media(max-width:750px){.network-controls{gap:8px;margin-top:10px;padding:10px 0}.network-controls label{font-size:12px}.network-status{font-size:10px}.panel{max-height:calc(100dvh - 190px)}}
+  </style>
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <main id="view" aria-label="Interactive 3D islands"></main>
+  <header class="intro"><span class="eyebrow">THE ISLAND KINGDOM / FIELD GUIDE</span><h1>Small islands.<br>Safer online lives.</h1><p>Explore three islands. Find the risks.<br>Discover ways to stay safe.</p></header>
+  <aside class="panel" aria-label="Preview controls">
+    <div class="panel-heading"><span class="eyebrow">EXPLORE & INSPECT</span><span class="badge">3 ISLANDS</span></div>
+    <h2>Cyber Safety<br>Archipelago</h2>
+    <div class="time-row"><label for="time">Time of Day</label><output id="clock" for="time">15:00</output></div>
+    <input id="time" type="range" min="0" max="24" step="0.05" value="15" aria-label="Time of Day">
+    <div class="range-labels"><span>00:00</span><span>12:00</span><span>24:00</span></div>
+    <p id="day-state" class="state">Afternoon light</p>
+    <div class="rule"></div>
+    <label for="landmarks">Find a landmark</label>
+    <select id="landmarks"><option value="">Choose a landmark</option></select>
+    <button id="reset" type="button">Reset view</button>
+    <div class="network-controls" role="group" aria-label="Navigation tests">
+      <label><input id="show-paths" type="checkbox" autocomplete="off">Show Walkable Paths</label>
+      <label><input id="roaming-npcs" type="checkbox" checked>Toggle Roaming NPCs</label>
+      <p id="roam-status" class="network-status" aria-live="polite">2 roaming villagers · 0/3 bridges explored</p>
+    </div>
+    <p class="hint">Drag to orbit · Scroll to zoom<br>Right-drag to pan · Click to inspect</p>
+    <div class="legend"><span><i class="hazard"></i>Hazard</span><span><i class="defense"></i>Defense</span><span><i class="landmark"></i>Landmark</span></div>
+  </aside>
+  <section id="card" class="card" hidden aria-live="polite" aria-atomic="true">
+    <button id="close" aria-label="Close landmark details" type="button">×</button>
+    <span id="card-type" class="eyebrow"></span><h2 id="card-name"></h2><p id="card-island"></p>
+  </section>
+  <footer><span class="dot"></span>15 landmarks to discover<span class="footer-note">A little world. A stronger you.</span></footer>
+  <div id="status" role="status">Building your island world…</div>
+  <script type="module" src="./shared/previewNetwork.js"></script>
+  <script>if(location.protocol==='file:'){document.getElementById('status').textContent='Start the local server with npm start, then open http://localhost:4173.'}</script>
+</body>
+</html>

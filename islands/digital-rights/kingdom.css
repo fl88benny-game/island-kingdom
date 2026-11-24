@@ -1,0 +1,8 @@
+/* Only the third theme's navigation and progress chips extend the existing UI. */
+.dot-rights { display:inline-block; width:8px; height:8px; flex-shrink:0; border-radius:50%; background:#82b4a9; }
+.views [data-view="rights"] { grid-column:1 / -1; }
+@media(max-width:720px) {
+ .views { grid-template-columns:repeat(4,minmax(0,1fr)); }
+ .views [data-view="rights"] { grid-column:auto; }
+ .views .view-btn { font-size:10px; padding:7px 3px; }
+}

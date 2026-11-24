@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#dcebe8">
+  <title>The Island Kingdom | Digital Wellbeing</title>
+  <meta name="description" content="Visit small islands, talk to friends, and learn 62 rules to stay safe online.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./app/styles.css">
+  <link rel="stylesheet" href="./islands/digital-rights/kingdom.css">
+  <script type="importmap">
+    {"imports":{"three":"./islands/social-media/vendor/three.module.js","three/addons/":"./islands/social-media/vendor/"}}
+  </script>
+  <link rel="stylesheet" href="./islands/digital-wellbeing/kingdom.css">
+</head>
+<body>
+  <main id="view" aria-label="3D islands. Click people to talk. Click places to learn safety rules."></main>
+
+  <!-- Top left: kingdom title & discovery progress -->
+  <header class="hud hud-title">
+    <p class="eyebrow">Cyber Safety · Social Media · Digital Rights · Digital Wellbeing</p>
+    <h1>The Island Kingdom</h1>
+    <div class="progress-row">
+      <span class="progress-label">Rules Discovered</span>
+      <strong id="progress-count" class="progress-count">0 / 62</strong>
+    </div>
+    <div class="progress-line">
+      <div id="progress" class="progress" role="progressbar" aria-label="Rules discovered" aria-valuemin="0" aria-valuemax="62" aria-valuenow="0">
+        <span id="progress-fill" class="progress-fill"></span>
+      </div>
+    </div>
+    <button id="badge-button" class="badge-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="badge-book"><span aria-hidden="true">🏅</span> Badges: <b>0 / 12</b></button>
+    <div class="island-chips">
+      <span class="chip" data-island-chip="cyber"><i class="dot-cyber"></i>Cyber Safety <b>0/15</b></span>
+      <span class="chip" data-island-chip="social"><i class="dot-social"></i>Social Media <b>0/16</b></span>
+      <span class="chip" data-island-chip="rights"><i class="dot-rights"></i>Digital Rights <b>0/16</b></span>
+      <span class="chip" data-island-chip="wellbeing"><i class="dot-wellbeing"></i>Digital Wellbeing <b>0/15</b></span>
+    </div>
+    <button id="rulebook-toggle" class="link-btn" type="button" aria-expanded="false" aria-controls="rulebook">Open Rulebook</button>
+    <div id="rulebook" class="rulebook" hidden>
+      <ul id="rulebook-list" class="rulebook-list"></ul>
+      <button id="reset-progress" class="link-btn small" type="button">Start again</button>
+    </div>
+  </header>
+
+  <!-- Top right: time of day & camera views -->
+  <aside class="hud hud-controls" aria-label="World controls">
+    <div class="time-row">
+      <label for="time">Time of Day</label>
+      <output id="clock" for="time">15:00</output>
+    </div>
+    <input id="time" type="range" min="0" max="24" step="0.05" value="15" aria-label="Time of Day (24 hours)">
+    <div class="range-labels" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+    <p id="day-state" class="day-state">Sunny afternoon</p>
+    <div class="views" role="group" aria-label="Camera views">
+      <button type="button" class="view-btn view-full" data-view="full" aria-pressed="true">Full Kingdom</button>
+      <!-- 2×2 grid matching the kingdom map: top row Rights | Wellbeing, bottom row Cyber | Social -->
+      <button type="button" class="view-btn" data-view="rights" aria-pressed="false"><i class="dot-rights"></i>Digital Rights</button>
+      <button type="button" class="view-btn" data-view="wellbeing" aria-pressed="false"><i class="dot-wellbeing"></i>Digital Wellbeing</button>
+      <button type="button" class="view-btn" data-view="cyber" aria-pressed="false"><i class="dot-cyber"></i>Cyber Safety</button>
+      <button type="button" class="view-btn" data-view="social" aria-pressed="false"><i class="dot-social"></i>Social Media</button>
+    </div>
+  </aside>
+
+  <section id="guide" class="guide" aria-hidden="true" aria-live="polite"></section>
+  <section id="dialogue" class="dialogue" aria-hidden="true"></section>
+  <div id="quiz" class="quiz" aria-hidden="true"></div>
+  <div id="sorter" class="quiz sorter" aria-hidden="true"></div>
+  <div id="news-game" class="quiz choice-game" aria-hidden="true"></div>
+  <div id="post-game" class="quiz choice-game" aria-hidden="true"></div>
+  <div id="filter-game" class="quiz filter-game" aria-hidden="true"></div>
+  <div id="copycat-game" class="quiz copycat-game" aria-hidden="true"></div>
+  <div id="posture-game" class="quiz posture-game" aria-hidden="true"></div>
+  <div id="detox-game" class="quiz detox-game" aria-hidden="true"></div>
+  <div id="badge-book" class="quiz badge-book" aria-hidden="true"></div>
+  <section id="stranger" class="stranger-chat" aria-hidden="true"></section>
+  <section id="gamer" class="gamer-chat" aria-hidden="true"></section>
+  <section id="witch" class="witch-chat" aria-hidden="true"></section>
+  <section id="zombie" class="zombie-chat" aria-hidden="true"></section>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <footer class="hint">
+    <span><b>Click</b> a person to talk</span>
+    <span><b>Click</b> a place to learn a rule</span>
+    <span class="hint-extra">Drag to move · Scroll to zoom</span>
+  </footer>
+
+  <div id="status" class="status" role="status">Loading the islands…</div>
+  <script type="module" src="./app/main.js"></script>
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('status').textContent = 'Please run npm start, then open http://localhost:4173/index.html to play.';
+    }
+  </script>
+</body>
+</html>
