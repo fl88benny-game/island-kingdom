@@ -1,4 +1,5 @@
-// Animal Guide Mascot: Pip the island owl (🦉) sits in the bottom-left corner.
+// Animal Guide Mascot: a little animal guide sits in the bottom-left corner.
+// The guide is the same animal the player picked in the welcome window (🦉 Pip by default).
 // - First visit (or until the tour is done): a 4-step welcome tour, starting right after the player
 //   sets a nickname (playerProfileReady).
 // - After the tour: click Pip for a random tip, quick jumps to Social Media / Digital Wellbeing,
@@ -13,7 +14,7 @@
 //   window.__animalGuide                -> { open, collapse, replay, step, isDone, resetGuide } (test hook)
 
 import { sfx } from './audioSystem.js';
-import { getPlayerProfile, whenPlayerProfileReady } from './playerProfile.js';
+import { getPlayerProfile, whenPlayerProfileReady, AVATARS } from './playerProfile.js';
 
 export const GUIDE_DONE_KEY = 'island_kingdom_guide_done';
 
@@ -22,8 +23,26 @@ const ZONES = {
   wellbeing: { emoji: '🌿', name: 'Digital Wellbeing' }
 };
 
+// One guide for each avatar in playerProfile.js (AVATARS). The guide is the player's pet buddy:
+// the player is "You" (HUD card, with their nickname); the guide has its own pet name.
+const GUIDES = {
+  '🦊': { kind: 'fox', pet: 'fox friend' },
+  '🐱': { kind: 'cat', pet: 'kitty friend' },
+  '🐶': { kind: 'dog', pet: 'puppy buddy' },
+  '🐰': { kind: 'bunny', pet: 'bunny friend' },
+  '🐼': { kind: 'panda', pet: 'panda pal' },
+  '🦉': { kind: 'owl', pet: 'owl friend' }
+};
+const DEFAULT_GUIDE = '🦉';
+function currentGuide() {
+  const emoji = GUIDES[getPlayerProfile()?.avatar] ? getPlayerProfile().avatar : DEFAULT_GUIDE;
+  // The pet name comes from the avatar picker, so both places always match.
+  const name = AVATARS.find(a => a.emoji === emoji)?.petName ?? 'Pip';
+  return { emoji, name, ...GUIDES[emoji] };
+}
+
 const STEPS = [
-  { text: name => `Hi ${name}! 👋 I'm Pip! Welcome to The Island Kingdom. Let's become Digital Citizenship heroes!` },
+  { text: name => `Hi ${name}! 👋 I'm ${currentGuide().name}, your ${currentGuide().pet}! Welcome to The Island Kingdom. Let's become Digital Citizenship heroes together!` },
   { text: () => 'Start with our two main zones: 📱 Social Media and 🌿 Digital Wellbeing! You can also explore the other islands anytime.', jumps: true },
   { text: () => 'Click any glowing landmark on an island to read its quick rule card and collect all 62 rules!' },
   { text: () => 'Look for 8 mini-games at special landmarks and 4 roaming characters walking around the kingdom. Play them to earn all 12 badges! 🏆' }
@@ -104,7 +123,9 @@ function render() {
     stepEl.hidden = true;
     jumpsEl.hidden = false;
     jumpsEl.innerHTML = jumpButtons(false);
-    navEl.innerHTML = '<button type="button" class="pip-replay" data-pip="replay">🔄 Replay Guide</button>';
+    navEl.innerHTML = `
+      <button type="button" class="pip-replay" data-pip="replay">🔄 Replay Guide</button>
+      <button type="button" class="pip-next pip-next-tip" data-pip="tip">💡 Next tip ➔</button>`;
   }
 }
 function jumpButtons(long) {
@@ -119,7 +140,7 @@ function open({ sound = true } = {}) {
   bubble.setAttribute('aria-hidden', 'false');
   bubble.removeAttribute('inert');
   avatarBtn.setAttribute('aria-expanded', 'true');
-  avatarBtn.setAttribute('aria-label', 'Pip the owl guide');
+  avatarBtn.setAttribute('aria-label', guideLabel());
   if (sound) sfx.pop();
 }
 function collapse({ sound = true } = {}) {
@@ -128,8 +149,27 @@ function collapse({ sound = true } = {}) {
   bubble.setAttribute('aria-hidden', 'true');
   bubble.setAttribute('inert', '');
   avatarBtn.setAttribute('aria-expanded', 'false');
-  avatarBtn.setAttribute('aria-label', 'Pip the owl guide. Click for a tip');
+  avatarBtn.setAttribute('aria-label', guideLabel() + '. Click for a tip');
   if (sound) sfx.click();
+}
+const guideLabel = () => { const g = currentGuide(); return `${g.name}, ${nickname()}'s ${g.kind} guide`; };
+// Show the animal the player chose (called on start and whenever the profile changes).
+function applyGuideLook() {
+  if (!root) return;
+  const g = currentGuide();
+  root.querySelector('.pip-face').textContent = g.emoji;
+  root.querySelector('.pip-name b').textContent = g.name;
+  root.querySelector('.pip-owner').textContent = `${nickname()}'s pet`;
+  root.setAttribute('aria-label', guideLabel());
+  bubble.setAttribute('aria-label', `${g.name} says`);
+  root.querySelector('.pip-close').setAttribute('aria-label', `Make ${g.name} small`);
+  avatarBtn.setAttribute('aria-label', guideLabel() + (expanded ? '' : '. Click for a tip'));
+}
+// A new tip right inside the open bubble (button, or clicking the pet again).
+function showNextTip() {
+  sfx.pop();
+  textEl.textContent = randomTip();
+  textEl.classList.remove('pip-fresh'); void textEl.offsetWidth; textEl.classList.add('pip-fresh');
 }
 function startTour() { mode = 'tour'; stepIndex = 0; open(); }
 function finishTour() { markDone(); mode = 'tip'; collapse({ sound: false }); }
@@ -139,7 +179,7 @@ function onClick(event) {
   if (!btn) return;
   const what = btn.dataset.pip;
   if (what === 'avatar') {
-    if (expanded && mode === 'tip') { open({ sound: true }); return; } // new tip each click
+    if (expanded && mode === 'tip') { showNextTip(); return; } // new tip each click
     if (expanded) { collapse(); return; }
     open();
   } else if (what === 'close') collapse();
@@ -150,6 +190,7 @@ function onClick(event) {
   } else if (what === 'skip') { sfx.click(); finishTour(); }
   else if (what === 'replay') { sfx.click(); mode = 'tour'; stepIndex = 0; render(); navEl.querySelector('.pip-next')?.focus({ preventScroll: true }); }
   else if (what === 'go') goTo(btn.dataset.viewTarget);
+  else if (what === 'tip') showNextTip();
 }
 
 // On phones the camera panel sits at the bottom, so Pip sits just above it.
@@ -171,7 +212,7 @@ export function initAnimalGuide() {
   root.innerHTML = `
     <div class="pip-bubble" id="pip-bubble" role="dialog" aria-label="Pip says" aria-hidden="true" inert>
       <button type="button" class="pip-close" data-pip="close" aria-label="Make Pip small">✕</button>
-      <p class="pip-name"><b>Pip</b> <span class="pip-step"></span></p>
+      <p class="pip-name"><b>Pip</b> <span class="pip-owner"></span> <span class="pip-step"></span></p>
       <p class="pip-text" aria-live="polite"></p>
       <div class="pip-jumps"></div>
       <div class="pip-nav"></div>
@@ -192,7 +233,11 @@ export function initAnimalGuide() {
   root.addEventListener('keydown', event => {
     if (event.key === 'Escape' && expanded) { event.preventDefault(); event.stopPropagation(); collapse(); avatarBtn.focus({ preventScroll: true }); }
   });
-  window.addEventListener('playerProfileChanged', () => { if (expanded && mode === 'tour') render(); });
+  window.addEventListener('playerProfileChanged', () => {
+    applyGuideLook();
+    if (expanded && mode === 'tour') render();
+  });
+  applyGuideLook();
 
   placeAbovePanel();
   addEventListener('resize', placeAbovePanel);
@@ -202,6 +247,7 @@ export function initAnimalGuide() {
   // Pip appears once the player has a name (right after the welcome window, or at once on later visits).
   whenPlayerProfileReady().then(() => {
     root.hidden = false;
+    applyGuideLook();
     placeAbovePanel();
     mode = isDone() ? 'tip' : 'tour';
     if (mode === 'tour') setTimeout(() => { root.classList.add('hop'); startTour(); }, 450);

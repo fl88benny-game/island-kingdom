@@ -21,12 +21,13 @@ import { sfx, playMusic } from './audioSystem.js';
 export const PROFILE_STORAGE_KEY = 'island_kingdom_profile';
 export const NICKNAME_MAX = 16;
 export const AVATARS = Object.freeze([
-  { emoji: '🦊', name: 'Fox' },
-  { emoji: '🐱', name: 'Cat' },
-  { emoji: '🐶', name: 'Dog' },
-  { emoji: '🐰', name: 'Bunny' },
-  { emoji: '🐼', name: 'Panda' },
-  { emoji: '🦉', name: 'Owl' }
+  // petName: the animal's own name (it becomes the player's pet guide in animalGuide.js).
+  { emoji: '🦊', name: 'Fox', petName: 'Finn' },
+  { emoji: '🐱', name: 'Cat', petName: 'Mimi' },
+  { emoji: '🐶', name: 'Dog', petName: 'Buddy' },
+  { emoji: '🐰', name: 'Bunny', petName: 'Hoppy' },
+  { emoji: '🐼', name: 'Panda', petName: 'Bao' },
+  { emoji: '🦉', name: 'Owl', petName: 'Pip' }
 ]);
 
 const avatarByEmoji = emoji => AVATARS.find(a => a.emoji === emoji);
@@ -104,7 +105,8 @@ function renderCard() {
   card.hidden = !profile;
   if (!profile) return;
   card.querySelector('.player-avatar').textContent = profile.avatar;
-  card.querySelector('.player-avatar').setAttribute('aria-label', profile.avatarName);
+  const pet = AVATARS.find(a => a.emoji === profile.avatar)?.petName;
+  card.querySelector('.player-avatar').setAttribute('aria-label', pet ? `${profile.avatarName} ${pet}` : profile.avatarName);
   card.querySelector('.player-name').textContent = profile.nickname;
 }
 
@@ -170,13 +172,20 @@ function submit(event) {
 }
 
 function buildCard(mount) {
+  // HUD row: the player pill ("YOU name ✏️") and, on its own to the right, the chosen animal = "Your Guide".
   card = document.createElement('div');
-  card.className = 'player-card';
+  card.className = 'player-row';
   card.hidden = true;
   card.innerHTML = `
-    <span class="player-avatar" role="img"></span>
-    <span class="player-name"></span>
-    <button type="button" class="player-edit" aria-haspopup="dialog" aria-expanded="false" aria-controls="profile-modal" title="Change name or avatar" aria-label="Change name or avatar">✏️</button>`;
+    <div class="player-card">
+      <span class="player-you">You</span>
+      <span class="player-name"></span>
+      <button type="button" class="player-edit" aria-haspopup="dialog" aria-expanded="false" aria-controls="profile-modal" title="Change name or avatar" aria-label="Change name or avatar">✏️</button>
+    </div>
+    <div class="player-guide">
+      <span class="player-guide-label">Your Guide</span>
+      <span class="player-avatar" role="img"></span>
+    </div>`;
   card.querySelector('.player-edit').addEventListener('click', openProfileEditor);
   const h1 = mount.querySelector('h1');
   if (h1) h1.after(card); else mount.prepend(card);
@@ -195,7 +204,7 @@ function buildModal() {
       <p id="profile-sub" class="profile-sub"></p>
       <p class="profile-label" id="avatar-label">Your avatar</p>
       <div class="avatar-grid" role="radiogroup" aria-labelledby="avatar-label">
-        ${AVATARS.map(a => `<button type="button" class="avatar-option" role="radio" aria-checked="false" data-avatar="${a.emoji}" aria-label="${a.name}"><span class="avatar-emoji" aria-hidden="true">${a.emoji}</span><span class="avatar-name">${a.name}</span></button>`).join('')}
+        ${AVATARS.map(a => `<button type="button" class="avatar-option" role="radio" aria-checked="false" data-avatar="${a.emoji}" aria-label="${a.name} ${a.petName}"><span class="avatar-emoji" aria-hidden="true">${a.emoji}</span><span class="avatar-name">${a.name}</span><span class="avatar-pet">${a.petName}</span></button>`).join('')}
       </div>
       <label class="profile-label" for="profile-nickname">Your nickname</label>
       <input id="profile-nickname" class="profile-input" type="text" maxlength="${NICKNAME_MAX * 2}" autocomplete="nickname" spellcheck="false" placeholder="Enter your nickname...">
