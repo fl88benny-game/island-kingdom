@@ -1,4 +1,5 @@
 import { SAFETY_GUIDE, ISLANDS, TAGS } from './safetyData.js';
+import { getRuleCardMeta } from './ruleCardMeta.js';
 
 const escapeHTML = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -39,21 +40,38 @@ export function createGuideCard(root, { onClose, onNext, onQuiz, onSorter, onNew
       const island = ISLANDS[guide?.islandId] ?? null;
       const tag = TAGS[data.type] ?? TAGS.landmark;
       const { title, subtitle } = splitName(data.name);
+      const meta = getRuleCardMeta(data.id);
+      const group = island?.group ?? 'none';
       root.innerHTML = `
-        <article class="guide-card${isNew ? ' is-new' : ''}" role="dialog" aria-labelledby="guide-title">
+        <article class="guide-card rule-card rule-${group}${isNew ? ' is-new' : ''}" role="dialog" aria-labelledby="guide-title">
           <button type="button" class="icon-btn guide-close" data-action="close" aria-label="Close Safety Guide">×</button>
           <div class="guide-tags">
             <span class="tag ${tag.className}">${tag.label}</span>
             ${isNew ? '<span class="tag tag-new">New rule!</span>' : ''}
           </div>
-          <p class="guide-kicker">Safety Guide</p>
-          <h2 id="guide-title">${escapeHTML(title)}</h2>
-          ${subtitle ? `<p class="guide-subtitle">${escapeHTML(subtitle)}</p>` : ''}
+          <!-- Layer 1: big icon + landmark name -->
+          <header class="rule-head">
+            <span class="rule-icon" aria-hidden="true">${escapeHTML(meta.icon)}</span>
+            <div class="rule-head-text">
+              <p class="guide-kicker">Safety Guide</p>
+              <h2 id="guide-title">${escapeHTML(title)}</h2>
+              ${subtitle ? `<p class="guide-subtitle">${escapeHTML(subtitle)}</p>` : ''}
+            </div>
+          </header>
           <p class="guide-island"><i style="background:${island?.color ?? '#b9c7c5'}"></i>${escapeHTML(data.island)}</p>
+          <!-- Layer 2: keyword pills -->
+          ${meta.keywords.length ? `<ul class="rule-keywords" aria-label="Keywords">${meta.keywords.map(k => `<li>${escapeHTML(k)}</li>`).join('')}</ul>` : ''}
+          <!-- Layer 3: one short takeaway -->
+          ${meta.summary ? `<p class="rule-takeaway"><span aria-hidden="true">💡</span><strong>${escapeHTML(meta.summary)}</strong></p>` : ''}
+          <!-- Layer 4: the full original rule text, unchanged -->
           ${guide ? `
+          <section class="rule-full" aria-label="Full rule">
+            <p class="rule-full-label">Full Rule</p>
             ${guide.headline ? `<h3 class="guide-headline">${escapeHTML(guide.headline)}</h3>` : ''}
             <ul class="guide-points">${guide.points.map(p => `<li>${escapeHTML(p)}</li>`).join('')}</ul>
-            <p class="guide-remember"><strong>Remember:</strong> ${escapeHTML(guide.remember)}</p>` : ''}
+            <p class="guide-remember"><strong>Remember:</strong> ${escapeHTML(guide.remember)}</p>
+          </section>` : ''}
+          <div class="rule-footer">
           <div class="guide-actions">
             <button type="button" class="btn btn-soft" data-action="close">Got it!</button>
             ${remaining > 0 ? `<button type="button" class="btn btn-primary" data-action="next">Next rule <span aria-hidden="true">▸</span></button>` : ''}
@@ -66,6 +84,7 @@ export function createGuideCard(root, { onClose, onNext, onQuiz, onSorter, onNew
           ${copycat ? `<button type="button" class="btn btn-quiz btn-copycat" data-action="copycat"><span aria-hidden="true">©️</span> Play "Spot the Copycat!"</button>` : ''}
           ${posture ? `<button type="button" class="btn btn-quiz btn-posture" data-action="posture"><span aria-hidden="true">🪑</span> Play "Desk &amp; Posture Fixer"</button>` : ''}
           ${detox ? `<button type="button" class="btn btn-quiz btn-detox" data-action="detox"><span aria-hidden="true">🌿</span> Play "Detox Match!"</button>` : ''}
+          </div>
         </article>`;
       open = true; root.classList.add('open'); root.removeAttribute('aria-hidden');
       root.scrollTop = 0;

@@ -820,3 +820,78 @@ body:has(.zombie-chat.open) .hint { opacity: 0; }
   .hud-controls .views { grid-template-columns: 1fr 1fr; }
   .hud-controls .views .view-btn { min-height: 34px; }
 }
+
+/* ---------- Landmark Rule Card: 4-layer layout (icon + name / keywords / takeaway / full rule) ---------- */
+.rule-card { --rule-tint: #f6efe1; --rule-ink: #6b5636; --rule-line: #eadcc0;
+  padding-bottom: 0; background: #fffaf0; } /* solid paper so the text stays clear over the night sky */
+.rule-cyber { --rule-tint: #def3e9; --rule-ink: #2b6a4f; --rule-line: #b9e2cf; }      /* green */
+.rule-social { --rule-tint: #fff0c4; --rule-ink: #75560c; --rule-line: #f1d688; }     /* yellow */
+.rule-rights { --rule-tint: #efe5f9; --rule-ink: #5a3f86; --rule-line: #d8c5ef; }     /* purple */
+.rule-wellbeing { --rule-tint: #fde4dd; --rule-ink: #8c3b2b; --rule-line: #f5c2b4; }  /* coral pink */
+
+/* Layer 1 */
+.rule-head { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+.rule-icon { display: grid; place-items: center; flex: none; width: 64px; height: 64px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, var(--rule-tint) 70%); border: 3px solid #fff;
+  box-shadow: 0 0 0 2px var(--rule-line), 0 4px 0 var(--rule-line); font-size: 34px; line-height: 1; }
+.rule-head-text { min-width: 0; }
+.rule-head .guide-kicker { margin: 0; }
+.rule-head h2 { overflow-wrap: anywhere; }
+
+/* Layer 2 */
+.rule-keywords { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.rule-keywords li { padding: 4px 11px; border-radius: 99px; background: var(--rule-tint); border: 1.5px solid var(--rule-line);
+  color: var(--rule-ink); font-size: 13px; font-weight: 900; line-height: 1.3; }
+
+/* Layer 3 */
+.rule-takeaway { display: flex; align-items: flex-start; gap: 8px; margin: 12px 0 0; padding: 12px 14px; border-radius: 16px;
+  background: #fff6d8; border: 2px dashed #f2cf7a; color: #4a3626; font-size: 17px; line-height: 1.35; }
+.rule-takeaway span { font-size: 20px; line-height: 1.1; }
+.rule-takeaway strong { font-weight: 900; }
+
+/* Layer 4: full original text, one step smaller and softer */
+.rule-full { margin-top: 14px; padding-top: 10px; border-top: 2px dashed var(--line); color: #5f5248; }
+.rule-full-label { margin: 0 0 2px; font-size: 11px; font-weight: 900; letter-spacing: 1.2px; text-transform: uppercase; color: #8a7563; }
+.rule-full .guide-headline { margin: 6px 0 4px; font-size: 15px; color: #5a4636; }
+.rule-full .guide-points li { font-size: 13.5px; line-height: 1.6; font-weight: 600; padding: 3px 0 3px 20px; }
+.rule-full .guide-points li::before { top: 10px; width: 7px; height: 7px; background: var(--rule-line); }
+.rule-full .guide-remember { font-size: 13.5px; line-height: 1.5; padding: 8px 12px; }
+
+/* Buttons stay in reach: the footer sticks to the bottom while the card scrolls. */
+.rule-footer { position: sticky; bottom: 0; z-index: 1; margin: 12px -22px 0; padding: 2px 22px 16px;
+  background: #fffaf0; border-radius: 0 0 var(--radius) var(--radius); box-shadow: 0 -10px 12px -8px rgba(90, 70, 54, .18); }
+.rule-footer .guide-actions { margin-top: 10px; }
+.rule-footer .btn-quiz { margin-top: 10px; }
+
+@media (max-width: 1100px) {
+  .rule-icon { width: 56px; height: 56px; font-size: 30px; }
+}
+@media (max-width: 720px) {
+  .rule-head { gap: 10px; }
+  .rule-icon { width: 48px; height: 48px; font-size: 26px; }
+  .rule-takeaway { font-size: 16px; }
+  .rule-footer { margin: 10px -22px 0; padding-bottom: 12px; }
+}
+
+/* Short screens (Chromebook 1366×768, iPad landscape): tighter spacing so more of the rule shows above the buttons. */
+@media (max-height: 860px) {
+  .rule-head { margin-top: 6px; gap: 12px; }
+  .rule-icon { width: 52px; height: 52px; font-size: 28px; }
+  .rule-card h2 { font-size: 21px; }
+  .rule-card .guide-island { margin-top: 8px; padding: 4px 10px; font-size: 12.5px; }
+  .rule-keywords { margin-top: 8px; }
+  .rule-keywords li { padding: 3px 10px; font-size: 12.5px; }
+  .rule-takeaway { margin-top: 10px; padding: 9px 12px; font-size: 16px; }
+  .rule-full { margin-top: 10px; padding-top: 8px; }
+  .rule-footer { margin-top: 8px; padding-bottom: 12px; }
+  .rule-footer .guide-actions { margin-top: 8px; }
+  .rule-footer .btn-quiz { margin-top: 8px; padding: 9px 14px; font-size: 15px; }
+}
+/* Tablet: the card sat 40px over the camera buttons; use the space of the (hidden) hint line instead. */
+@media (max-width: 1100px) and (min-width: 721px) {
+  .guide { bottom: var(--gutter); max-height: calc(100dvh - 345px); }
+}
+/* Desktop: start the card just below the Time of Day panel instead of 13px over its camera buttons. */
+@media (min-width: 1101px) {
+  .guide { top: 326px; max-height: calc(100dvh - 346px); }
+}
