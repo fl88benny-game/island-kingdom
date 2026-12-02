@@ -1,6 +1,7 @@
 // "Spot the Copycat!" — find the copyright & rule mistakes on two pretend pages (CEFR A1–A2 English).
 // Entry point: the Citation Library guide card on Copyright Isle.
 // The landmark is found at runtime by its gameSlot (see main.js), not by a fixed position.
+import { sfx } from './audioSystem.js';
 
 export const COPYCAT_TITLE = 'Spot the Copycat!';
 export const COPYCAT_GAME_SLOT = 'digital-rights-citation';
@@ -56,20 +57,9 @@ export const COPYCAT_TOTAL = COPYCAT_STAGES.reduce((n, s) => n + s.spots.filter(
 
 const escapeHTML = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let audioCtx = null;
+// Sounds come from the shared audio system, so the Sounds On/Off switch works everywhere.
 function chime(good) {
-  try {
-    audioCtx ??= new (window.AudioContext || window.webkitAudioContext)();
-    const notes = good ? [523.25, 783.99, 1046.5] : [440, 392];
-    notes.forEach((freq, i) => {
-      const t = audioCtx.currentTime + i * .08;
-      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-      osc.type = good ? 'triangle' : 'sine'; osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(good ? .11 : .07, t + .02);
-      gain.gain.exponentialRampToValueAtTime(.001, t + .26);
-      osc.connect(gain).connect(audioCtx.destination); osc.start(t); osc.stop(t + .28);
-    });
-  } catch { /* silent fallback */ }
+  if (good) sfx.success(); else sfx.oops();
 }
 
 export function createCopycatGame(root, { onBadge, onClose } = {}) {

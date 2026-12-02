@@ -24,6 +24,7 @@ import { createGlitchyGamerSystem } from './glitchyGamerSystem.js';
 import { createRudeWitchSystem } from './rudeWitchSystem.js';
 import { createScreenZombieSystem } from './screenZombieSystem.js';
 import { createBadgeSystem } from './badgeSystem.js';
+import { initAudio, sfx, audioState } from './audioSystem.js';
 
 const $ = sel => document.querySelector(sel);
 const status = $('#status');
@@ -33,6 +34,9 @@ try { init(); } catch (error) {
   status.textContent = 'Sorry, the islands cannot load. Please try again.';
   console.error(error);
 }
+
+// Music and sound switches work even if the 3D world fails to load.
+initAudio({ musicButton: $('#music-toggle'), sfxButton: $('#sfx-toggle') });
 
 function init() {
   // ---------- Renderer, scene, camera ----------
@@ -398,6 +402,7 @@ function init() {
     selected = item; refreshMaterials();
     if (isNew) { discovered.add(id); save(); }
     renderProgress(isNew);
+    sfx.discover(isNew);
     const remaining = TOTAL_RULES - discovered.size;
     card.show(item, { isNew, remaining, quiz: id === QUIZ_LANDMARK_ID, sorter: id === SORTER_LANDMARK_ID,
       news: id === FACTCHECK_LANDMARK_ID, post: id === POSTCHECK_LANDMARK_ID,
@@ -431,7 +436,10 @@ function init() {
   const stranger = createStrangerSystem(navGraph, $('#stranger'), {
     onOpen: position => focusOn(position, 13, .9),
     // A safe ending (trap blocked, or a safe chat finished) counts toward the Stranger Blocker Badge.
-    onResult: result => { if (result.tone === 'good') badges.addProgress('stranger_blocker'); }
+    onResult: result => {
+      if (result.tone === 'good') { sfx.success(); badges.addProgress('stranger_blocker'); }
+      else if (result.tone === 'trap') sfx.oops(); else sfx.pop();
+    }
   });
   scene.add(stranger.group);
   function talkToStranger() {
@@ -448,7 +456,8 @@ function init() {
   const gamer = createGlitchyGamerSystem(navGraph, $('#gamer'), {
     onOpen: position => focusOn(position, 13, .9),
     // A safe choice counts toward the Fair Play Badge (2 needed). Shows the progress in the chat.
-    onResult: ({ safe }) => {
+    onResult: ({ safe, tone }) => {
+      if (tone === 'oops') sfx.oops(); else if (!safe) sfx.pop(); else sfx.success();
       if (!safe) return '';
       const wasUnlocked = badges.isUnlocked('social_gamer');
       const n = badges.addProgress('social_gamer');
@@ -476,7 +485,8 @@ function init() {
     },
     // A right pick counts toward the Kind Speech Badge (2 needed). Shows the progress in the chat.
     onResult: ({ right }) => {
-      if (!right) return '';
+      if (!right) { sfx.oops(); return ''; }
+      sfx.success(); sfx.fanfare(.35); // helped her, and she turns into the Kind Princess
       const wasUnlocked = badges.isUnlocked('rights_kind_speech');
       const n = badges.addProgress('rights_kind_speech');
       return wasUnlocked ? '' : `<p class="witch-progress">👑 Kind Speech Badge: <b>${n} / 2</b>${n >= 2 ? ' 🎉 Unlocked!' : ''}</p>`;
@@ -503,7 +513,8 @@ function init() {
     },
     // A right item counts toward the Wellbeing Master Badge (slot 12, 2 needed). Shows the progress in the chat.
     onResult: ({ right }) => {
-      if (!right) return '';
+      if (!right) { sfx.oops(); return ''; }
+      sfx.success(); sfx.fanfare(.35); // helped him, and he turns into the Sunny Kid
       const wasUnlocked = badges.isUnlocked('wellbeing_master');
       const n = badges.addProgress('wellbeing_master');
       return wasUnlocked ? '' : `<p class="zombie-progress">☀️ Wellbeing Master Badge: <b>${n} / 2</b>${n >= 2 ? ' 🎉 Unlocked!' : ''}</p>`;
@@ -556,6 +567,7 @@ function init() {
     const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null;
     if (moved > 6) return;
     const result = pick(e.clientX, e.clientY);
+    if (result && !result.landmark) sfx.pop(); // talking to someone (rule cards play their own ding-dong)
     if (result?.stranger) talkToStranger();
     else if (result?.gamer) talkToGamer();
     else if (result?.witch) talkToWitch();
@@ -615,7 +627,7 @@ function init() {
   status.hidden = true;
   document.body.classList.add('ready');
   // Small test hook for automated checks; harmless for players.
-  window.__islandApp = { wellbeing, rights, navGraph, islands, camera, controls, npcManager, interactives, navOverlay, openLandmark, talkTo, discovered, pick, quiz, openQuiz, sorter, openSorter, newsGame, openNewsGame, postGame, openPostGame, filterGame, openFilterGame, copycatGame, openCopycatGame, filterLandmark, copycatLandmark, postureGame, openPostureGame, detoxGame, openDetoxGame, postureLandmark, detoxLandmark, stranger, talkToStranger, gamer, talkToGamer, witch, talkToWitch, zombie, talkToZombie, badges, openBadgeBook };
+  window.__islandApp = { wellbeing, rights, navGraph, islands, camera, controls, npcManager, interactives, navOverlay, openLandmark, talkTo, discovered, pick, quiz, openQuiz, sorter, openSorter, newsGame, openNewsGame, postGame, openPostGame, filterGame, openFilterGame, copycatGame, openCopycatGame, filterLandmark, copycatLandmark, postureGame, openPostureGame, detoxGame, openDetoxGame, postureLandmark, detoxLandmark, stranger, talkToStranger, gamer, talkToGamer, witch, talkToWitch, zombie, talkToZombie, badges, openBadgeBook, sfx, audioState };
   addEventListener('pagehide', () => {
     renderer.setAnimationLoop(null); removeEventListener('resize', resize); controls.dispose();
     disposeObject(scene); renderer.dispose();

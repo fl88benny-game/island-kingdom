@@ -1,5 +1,6 @@
 // "Trap or Safe? Cyber Guard Quiz" — a 6-message inbox mini-game (CEFR A1–A2 English).
 // Entry point: the Suspicious Attachment Mailbox guide card on Iron Fortress Isle.
+import { sfx } from './audioSystem.js';
 
 export const QUIZ_TITLE = 'Trap or Safe?';
 export const QUIZ_LANDMARK_ID = 'typo-mailbox';
@@ -64,20 +65,9 @@ const shuffle = list => {
 };
 
 // Short, gentle chimes made with Web Audio. Silent if audio is unavailable.
-let audioCtx = null;
+// Sounds come from the shared audio system, so the Sounds On/Off switch works everywhere.
 function chime(good) {
-  try {
-    audioCtx ??= new (window.AudioContext || window.webkitAudioContext)();
-    const notes = good ? [659.25, 880, 1174.66] : [392, 329.63];
-    notes.forEach((freq, i) => {
-      const t = audioCtx.currentTime + i * .09;
-      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-      osc.type = good ? 'triangle' : 'sine'; osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(.12, t + .02);
-      gain.gain.exponentialRampToValueAtTime(.001, t + .28);
-      osc.connect(gain).connect(audioCtx.destination); osc.start(t); osc.stop(t + .3);
-    });
-  } catch { /* no sound, no problem */ }
+  if (good) sfx.success(); else sfx.oops();
 }
 
 export function createMiniGame(root, { onBadge, onClose } = {}) {

@@ -1,6 +1,7 @@
 // "Desk & Posture Fixer" — tap 5 glowing bad-habit spots to fix a student's desk (CEFR A1–A2 English).
 // Entry point: the Posture Chair Sculpture guide card on Body & Rest Isle.
 // The landmark is found at runtime by its id (see main.js), so the sign follows the island data.
+import { sfx } from './audioSystem.js';
 
 export const POSTURE_TITLE = 'Desk & Posture Fixer';
 export const POSTURE_LANDMARK_ID = 'wellbeing-posture-chair';
@@ -22,20 +23,9 @@ export const POSTURE_TOTAL = POSTURE_HABITS.length;
 
 const escapeHTML = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let audioCtx = null;
+// Sounds come from the shared audio system, so the Sounds On/Off switch works everywhere.
 function chime(good) {
-  try {
-    audioCtx ??= new (window.AudioContext || window.webkitAudioContext)();
-    const notes = good ? [523.25, 659.25, 783.99] : [440, 392];
-    notes.forEach((freq, i) => {
-      const t = audioCtx.currentTime + i * .08;
-      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-      osc.type = good ? 'triangle' : 'sine'; osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(good ? .11 : .07, t + .02);
-      gain.gain.exponentialRampToValueAtTime(.001, t + .26);
-      osc.connect(gain).connect(audioCtx.destination); osc.start(t); osc.stop(t + .28);
-    });
-  } catch { /* silent fallback */ }
+  if (good) sfx.success(); else sfx.oops();
 }
 
 // ---------- The cartoon (SVG, 400 x 300). Every part is drawn from the current "fixed" set. ----------

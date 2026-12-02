@@ -1,6 +1,7 @@
 // "Web Filter Defender" — tap harmful sites, let safe sites pass (CEFR A1–A2 English).
 // Entry point: the Web Filter Dome guide card on Rights & Filter Isle.
 // The landmark is found at runtime by its gameSlot (see main.js), not by a fixed position.
+import { sfx } from './audioSystem.js';
 
 export const FILTER_TITLE = 'Web Filter Defender';
 export const FILTER_GAME_SLOT = 'digital-rights-filter';
@@ -38,20 +39,9 @@ const shuffle = list => {
   return a;
 };
 
-let audioCtx = null;
+// Sounds come from the shared audio system, so the Sounds On/Off switch works everywhere.
 function chime(kind) {
-  try {
-    audioCtx ??= new (window.AudioContext || window.webkitAudioContext)();
-    const notes = kind === 'good' ? [659.25, 880, 1174.66] : kind === 'pass' ? [523.25, 659.25] : [349.23, 293.66];
-    notes.forEach((freq, i) => {
-      const t = audioCtx.currentTime + i * .08;
-      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-      osc.type = kind === 'oops' ? 'sine' : 'triangle'; osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(kind === 'pass' ? .06 : .11, t + .02);
-      gain.gain.exponentialRampToValueAtTime(.001, t + .26);
-      osc.connect(gain).connect(audioCtx.destination); osc.start(t); osc.stop(t + .28);
-    });
-  } catch { /* silent fallback */ }
+  if (kind === 'good') sfx.success(); else if (kind === 'oops') sfx.oops(); else sfx.pop();
 }
 
 export function createWebFilterGame(root, { onBadge, onClose } = {}) {

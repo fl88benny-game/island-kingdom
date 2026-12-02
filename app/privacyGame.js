@@ -1,5 +1,6 @@
 // "Vault or Campfire? Privacy Sorter" — sort 10 info cards (CEFR A1–A2 English).
 // Entry point: the Privacy Vault guide card on Iron Fortress Isle.
+import { sfx } from './audioSystem.js';
 
 export const SORTER_TITLE = 'Vault or Campfire?';
 export const SORTER_LANDMARK_ID = 'privacy-vault';
@@ -47,20 +48,9 @@ const shuffle = list => {
   return a;
 };
 
-let audioCtx = null;
+// Sounds come from the shared audio system, so the Sounds On/Off switch works everywhere.
 function chime(good) {
-  try {
-    audioCtx ??= new (window.AudioContext || window.webkitAudioContext)();
-    const notes = good ? [587.33, 783.99, 1046.5] : [349.23, 293.66];
-    notes.forEach((freq, i) => {
-      const t = audioCtx.currentTime + i * .08;
-      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-      osc.type = good ? 'triangle' : 'sine'; osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(.11, t + .02);
-      gain.gain.exponentialRampToValueAtTime(.001, t + .26);
-      osc.connect(gain).connect(audioCtx.destination); osc.start(t); osc.stop(t + .28);
-    });
-  } catch { /* silent fallback */ }
+  if (good) sfx.success(); else sfx.oops();
 }
 
 export function createPrivacyGame(root, { onBadge, onClose } = {}) {

@@ -3,6 +3,7 @@
 //
 // To add a new badge later: change one entry below (status 'active'),
 // then call badges.unlock(id) or badges.addProgress(id) from your game.
+import { sfx } from './audioSystem.js';
 
 export const BADGES = [
   { id: 'cyber_quiz', icon: '🛡', title: 'Cyber Safety Badge', status: 'active',
@@ -132,6 +133,7 @@ export function createBadgeSystem({ root, button, toast, onChange, onCertificate
 
   function celebrate(b) {
     justUnlocked = b.id;
+    sfx.fanfare(.3); // after the game's own "right!" chime
     toast?.(`🎉 New Badge Unlocked! ${b.icon} ${b.title}`, true);
     if (button) { button.classList.remove('just-earned'); void button.offsetWidth; button.classList.add('just-earned'); }
   }

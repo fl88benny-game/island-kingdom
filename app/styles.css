@@ -895,3 +895,20 @@ body:has(.zombie-chat.open) .hint { opacity: 0; }
 @media (min-width: 1101px) {
   .guide { top: 326px; max-height: calc(100dvh - 346px); }
 }
+
+/* ---------- Music & sound switches (top-right panel, under the island buttons) ---------- */
+.sound-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 2px dashed var(--line); }
+.sound-btn { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 34px; padding: 5px 8px;
+  border: 2px solid var(--line); border-radius: 99px; background: #fff; color: var(--ink); font: inherit; font-size: 12px; font-weight: 800;
+  cursor: pointer; transition: transform .15s, background .15s, border-color .15s; }
+.sound-btn span { font-size: 15px; line-height: 1; }
+.sound-btn:hover { background: var(--cream-2); transform: translateY(-1px); }
+.sound-btn:active { transform: translateY(1px) scale(.97); }
+.sound-btn[aria-pressed="true"] { background: #e6f6ef; border-color: var(--mint); }
+.sound-btn[aria-pressed="false"] { color: var(--ink-soft); background: #f6f1ea; }
+.sound-btn:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+@media (max-width: 720px) {
+  .sound-row { margin-top: 4px; padding-top: 4px; gap: 4px; }
+  .sound-btn { min-height: 30px; font-size: 11px; padding: 3px 6px; }
+  .sound-btn span { font-size: 13px; }
+}
