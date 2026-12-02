@@ -912,3 +912,136 @@ body:has(.zombie-chat.open) .hint { opacity: 0; }
   .sound-btn { min-height: 30px; font-size: 11px; padding: 3px 6px; }
   .sound-btn span { font-size: 13px; }
 }
+
+/* ---------- Player profile: name card (HUD) + welcome window ---------- */
+.player-card { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; margin: -4px 0 12px; padding: 4px 5px 4px 6px;
+  border-radius: 99px; background: var(--cream-2); border: 2px solid #fff; box-shadow: 0 2px 6px rgba(90,70,54,.1); }
+.player-card[hidden] { display: none; }
+.player-avatar { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 50%; font-size: 19px; line-height: 1;
+  background: radial-gradient(circle at 35% 30%, #fff, #ffe9bd); box-shadow: inset 0 0 0 2px #fff; }
+.player-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 900; }
+.player-edit { display: grid; place-items: center; width: 28px; height: 28px; flex: none; padding: 0; border: 0; border-radius: 50%;
+  font-size: 13px; background: #fff; box-shadow: 0 1px 3px rgba(90,70,54,.15); transition: transform .15s; }
+.player-edit:hover { transform: rotate(-12deg) scale(1.1); }
+
+.profile-modal { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: var(--gutter);
+  pointer-events: none; opacity: 0; transition: opacity .3s; }
+.profile-modal.open { pointer-events: auto; opacity: 1; }
+.profile-backdrop { position: absolute; inset: 0; background: rgba(70, 55, 40, .38); backdrop-filter: blur(4px); }
+.profile-window { position: relative; width: min(440px, 100%); max-height: calc(100dvh - 2 * var(--gutter)); overflow-y: auto;
+  padding: 26px 24px 22px; text-align: center; background: var(--cream); border: 4px solid #fff; border-radius: 34px;
+  box-shadow: 0 0 0 3px var(--accent), 0 24px 60px rgba(70,55,40,.32);
+  transform: translateY(24px) scale(.94); transition: transform .4s cubic-bezier(.34,1.56,.64,1); }
+.profile-modal.open .profile-window { transform: none; }
+.profile-window.shake { animation: profile-shake .4s ease; }
+@keyframes profile-shake { 20%, 60% { translate: -6px 0; } 40%, 80% { translate: 6px 0; } }
+.profile-close { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%;
+  font-size: 15px; font-weight: 900; color: var(--ink-soft); background: var(--cream-2); }
+.profile-close[hidden] { display: none; }
+.profile-title { margin: 0 0 6px; font-size: 22px; line-height: 1.2; font-weight: 900; }
+.profile-sub { margin: 0 0 16px; font-size: 15px; font-weight: 700; color: var(--ink-soft); line-height: 1.4; }
+.profile-label { display: block; margin: 0 0 8px; font-size: 12px; font-weight: 900; letter-spacing: 1.2px; text-transform: uppercase; color: var(--ink-soft); }
+.avatar-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 0 0 18px; }
+.avatar-option { display: grid; justify-items: center; gap: 2px; padding: 8px 2px 6px; border: 3px solid transparent; border-radius: 18px;
+  background: #fff; box-shadow: 0 2px 5px rgba(90,70,54,.1); transition: transform .2s cubic-bezier(.34,1.56,.64,1), border-color .15s, background .15s; }
+.avatar-option:hover { transform: translateY(-2px); }
+.avatar-emoji { font-size: 30px; line-height: 1.1; }
+.avatar-name { font-size: 11px; font-weight: 800; color: var(--ink-soft); }
+.avatar-option.selected { transform: scale(1.12); border-color: var(--accent-deep); background: #fff4d6;
+  box-shadow: 0 0 0 3px rgba(242,184,75,.35), 0 6px 12px rgba(224,146,44,.25); }
+.avatar-option.selected .avatar-name { color: var(--accent-deep); }
+.profile-input { width: 100%; padding: 12px 16px; font: inherit; font-size: 17px; font-weight: 800; color: var(--ink); text-align: center;
+  background: #fff; border: 3px solid var(--line); border-radius: 18px; transition: border-color .15s; }
+.profile-input::placeholder { color: #c0ad98; font-weight: 700; }
+.profile-input:focus { outline: none; border-color: var(--accent); }
+.profile-input[aria-invalid="true"] { border-color: var(--hazard); }
+.profile-hint { min-height: 22px; margin: 6px 0 8px; font-size: 14px; font-weight: 800; color: var(--hazard); }
+.profile-start { width: 100%; padding: 13px 18px; border: 0; border-radius: 99px; font-size: 18px; font-weight: 900; color: #fff;
+  background: linear-gradient(#f6bf5a, var(--accent-deep)); box-shadow: 0 5px 0 #c27a20, 0 10px 18px rgba(224,146,44,.3); transition: transform .12s, box-shadow .12s; }
+.profile-start:hover { transform: translateY(-1px); }
+.profile-start:active { transform: translateY(4px); box-shadow: 0 1px 0 #c27a20, 0 4px 8px rgba(224,146,44,.3); }
+@media (max-width: 480px) {
+  .profile-window { padding: 22px 16px 18px; border-radius: 26px; }
+  .profile-title { font-size: 19px; }
+  .avatar-grid { grid-template-columns: repeat(3, 1fr); }
+  .player-card { margin: 0 0 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-window, .avatar-option, .profile-modal { transition: none; }
+  .profile-window.shake { animation: none; }
+}
+
+/* ---------- Pip the owl guide (bottom-left) ---------- */
+/* Leave room under the title panel for Pip on big screens. */
+@media (min-width: 721px) { .hud-title { max-height: calc(100dvh - 40px - 96px); } }
+.pip-guide.expanded { z-index: 7; }
+.pip-guide { position: absolute; z-index: 6; left: var(--gutter); bottom: calc(18px + var(--pip-lift, 0px));
+  display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 14px; pointer-events: none; }
+.pip-guide[hidden] { display: none; }
+.pip-guide > * { pointer-events: auto; }
+.pip-avatar { position: relative; display: grid; place-items: center; width: 68px; height: 68px; padding: 0; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fffdf6, var(--cream-2) 70%); border: 4px solid #fff;
+  box-shadow: 0 0 0 3px var(--accent), 0 10px 24px rgba(90,70,54,.25); animation: pip-bob 2.6s ease-in-out infinite; transition: transform .15s; }
+.pip-avatar:hover { transform: scale(1.07); }
+.pip-avatar:active { transform: scale(.95); }
+.pip-face { font-size: 38px; line-height: 1; transform-origin: 50% 90%; }
+/* Small Pip: a little wiggle every few seconds, plus a "!" dot to say "click me". */
+.pip-guide:not(.expanded) .pip-face { animation: pip-wiggle 6s ease-in-out infinite; }
+.pip-guide:not(.expanded) .pip-avatar::after { content: "!"; position: absolute; right: -4px; top: -4px; display: grid; place-items: center;
+  width: 22px; height: 22px; border-radius: 50%; background: var(--hazard); color: #fff; font-size: 13px; font-weight: 900; border: 2px solid #fff; }
+.pip-guide.hop .pip-avatar { animation: pip-hop .6s ease, pip-bob 2.6s ease-in-out .6s infinite; }
+@keyframes pip-bob { 0%,100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+@keyframes pip-wiggle { 0%,84%,100% { rotate: 0deg; } 88% { rotate: -12deg; } 92% { rotate: 10deg; } 96% { rotate: -6deg; } }
+@keyframes pip-hop { 0% { transform: scale(.3); } 60% { transform: scale(1.15) translateY(-10px); } 100% { transform: none; } }
+
+.pip-bubble { position: relative; width: 330px; max-width: calc(100vw - 2 * var(--gutter) - 82px); margin-bottom: 8px; padding: 14px 16px 12px;
+  background: var(--cream); border: 3px solid #fff; border-radius: 22px; box-shadow: 0 0 0 2px var(--line), var(--shadow);
+  transform-origin: -14px calc(100% - 26px); opacity: 0; transform: translateX(-10px) scale(.85); visibility: hidden;
+  transition: opacity .2s, transform .25s cubic-bezier(.3,1.5,.6,1), visibility 0s .25s; }
+.pip-bubble::after { content: ""; position: absolute; left: -13px; bottom: 18px; width: 20px; height: 20px; background: var(--cream);
+  border-left: 3px solid #fff; border-bottom: 3px solid #fff; transform: rotate(45deg); border-bottom-left-radius: 5px; }
+.pip-guide.expanded .pip-bubble { opacity: 1; transform: none; visibility: visible; transition: opacity .2s, transform .25s cubic-bezier(.3,1.5,.6,1); }
+.pip-close { position: absolute; right: 8px; top: 8px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--cream-2); color: var(--ink-soft); font-size: 14px; font-weight: 900; }
+.pip-close:hover { background: var(--line); color: var(--ink); }
+.pip-name { margin: 0 34px 4px 0; display: flex; align-items: baseline; gap: 8px; font-size: 13px; color: var(--accent-deep); }
+.pip-name b { font-size: 15px; font-weight: 900; }
+.pip-step { font-size: 11px; font-weight: 900; color: var(--ink-soft); }
+.pip-step[hidden] { display: none; }
+.pip-text { margin: 0; font-size: 15px; line-height: 1.5; font-weight: 800; }
+.pip-jumps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.pip-jumps[hidden] { display: none; }
+.pip-jump { flex: 1 1 auto; min-height: 34px; padding: 6px 10px; border: 0; border-radius: 99px; font-size: 13px; font-weight: 900; color: #fff;
+  transition: transform .12s, filter .12s; }
+.pip-jump:hover { transform: translateY(-1px); filter: brightness(1.05); }
+.pip-jump-social { background: var(--sky); box-shadow: 0 3px 0 #4f97c7; }
+.pip-jump-wellbeing { background: var(--defense); box-shadow: 0 3px 0 #3f9467; }
+.pip-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.pip-nav:empty { display: none; }
+.pip-skip, .pip-replay { min-height: 32px; padding: 4px 12px; border: 0; border-radius: 99px; background: transparent; color: var(--ink-soft); font-size: 13px; font-weight: 800; }
+.pip-skip:hover, .pip-replay:hover { background: var(--cream-2); color: var(--ink); }
+.pip-guide:not(.tour) .pip-replay { margin-left: auto; background: var(--cream-2); }
+.pip-dots { display: flex; gap: 5px; }
+.pip-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.pip-dots i.on { width: 18px; border-radius: 99px; background: var(--accent); }
+.pip-next { min-height: 34px; padding: 6px 14px; border: 0; border-radius: 99px; background: var(--accent); color: #fff; font-size: 14px; font-weight: 900;
+  box-shadow: 0 3px 0 var(--accent-deep); }
+.pip-next:hover { transform: translateY(-1px); }
+
+/* Keep out of the way: hidden behind the welcome window; bubble tucks away while someone is talking at the bottom. */
+body.profile-open .pip-guide { display: none; }
+body:has(.dialogue.open, .stranger-chat.open, .gamer-chat.open, .witch-chat.open, .zombie-chat.open) .pip-bubble { opacity: 0; visibility: hidden; pointer-events: none; }
+@media (max-width: 1100px) {
+  body:has(.dialogue.open, .stranger-chat.open, .gamer-chat.open, .witch-chat.open, .zombie-chat.open) .pip-guide { display: none; }
+}
+@media (max-width: 720px) {
+  .pip-guide { bottom: calc(var(--gutter) + var(--pip-lift, 0px)); }
+  .pip-avatar { width: 56px; height: 56px; }
+  .pip-face { font-size: 30px; }
+  .pip-text { font-size: 14px; }
+  body:has(.guide.open) .pip-guide { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pip-avatar, .pip-face, .pip-guide.hop .pip-avatar, .pip-guide:not(.expanded) .pip-face { animation: none; }
+  .pip-bubble { transition: none; }
+}

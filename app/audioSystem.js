@@ -170,3 +170,9 @@ export function initAudio({ musicButton, sfxButton } = {}) {
 
 // Small hook for automated checks.
 export const audioState = () => ({ ...settings, musicStarted, musicPaused: music.paused, musicVolume: music.volume, src: music.currentSrc || MUSIC_SRC });
+
+// Start the background music now (call from inside a click/tap handler). Respects the Music switch.
+export function playMusic() {
+  audio();
+  if (!musicStarted) startMusic();
+}

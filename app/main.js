@@ -25,6 +25,8 @@ import { createRudeWitchSystem } from './rudeWitchSystem.js';
 import { createScreenZombieSystem } from './screenZombieSystem.js';
 import { createBadgeSystem } from './badgeSystem.js';
 import { initAudio, sfx, audioState } from './audioSystem.js';
+import { initPlayerProfile } from './playerProfile.js';
+import { initAnimalGuide, connectAnimalGuide } from './animalGuide.js';
 
 const $ = sel => document.querySelector(sel);
 const status = $('#status');
@@ -37,6 +39,10 @@ try { init(); } catch (error) {
 
 // Music and sound switches work even if the 3D world fails to load.
 initAudio({ musicButton: $('#music-toggle'), sfxButton: $('#sfx-toggle') });
+// Player name card + first-visit welcome window (works even if the 3D world fails to load).
+initPlayerProfile({ mount: $('.hud-title') });
+// Pip the owl guide (bottom-left): 4-step welcome tour, then tips and quick island jumps.
+initAnimalGuide();
 
 function init() {
   // ---------- Renderer, scene, camera ----------
@@ -348,6 +354,8 @@ function init() {
     badges.open();
   }
   $('#badge-button').addEventListener('click', () => (badges.isOpen ? badges.close() : openBadgeBook()));
+  // Let Pip the owl guide fly the camera and read the player's progress.
+  connectAnimalGuide({ goToView, badges, discoveredCount: () => discovered.size, totalRules: TOTAL_RULES });
 
   // ---------- Guide card & dialogue ----------
   let talkingNPC = null;
