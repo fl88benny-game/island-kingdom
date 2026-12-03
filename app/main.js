@@ -25,10 +25,11 @@ import { createRudeWitchSystem } from './rudeWitchSystem.js';
 import { createScreenZombieSystem } from './screenZombieSystem.js';
 import { createBadgeSystem } from './badgeSystem.js';
 import { initAudio, sfx, audioState } from './audioSystem.js';
-import { initPlayerProfile } from './playerProfile.js';
+import { initPlayerProfile, getPlayerProfile } from './playerProfile.js';
 import { initAnimalGuide, connectAnimalGuide } from './animalGuide.js';
-import { initCloudSync, scheduleSync } from './cloudSync.js';
-import { initLeaderboard } from './leaderboard.js';
+import { initCloudSync, scheduleSync, syncNow, syncPending } from './cloudSync.js';
+import { initLeaderboard, showMissionComplete } from './leaderboard.js';
+import { initCertificate, openCertificate, setCertificateUnlocked } from './certificate.js';
 
 const $ = sel => document.querySelector(sel);
 const status = $('#status');
@@ -348,12 +349,17 @@ function init() {
     clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), celebrate ? 4200 : 2600);
   }
 
+  // ---------- 🎓 Excellent Digital Citizen Certificate (app/certificate.js) ----------
+  // Unlocked by 12/12 badges + 62/62 rules; the 🎓 Certificate button sits next to the player card.
+  initCertificate({ button: $('#certificate-button') });
+  const refreshCertificate = () => setCertificateUnlocked(isMissionComplete());
+
   // ---------- Digital Citizen Badge Book (12 slots, saved in this browser) ----------
   const badges = createBadgeSystem({
     root: $('#badge-book'), button: $('#badge-button'), toast: showToast,
-    onChange: () => scheduleSync(), // a new badge or badge step goes to the cloud save
-    // Hook for later: download the certificate when all 12 badges are collected.
-    onCertificate: () => showToast('🏆 Certificate download is coming soon!', true)
+    onChange: () => { scheduleSync(); checkMissionComplete(); }, // a new badge or badge step goes to the cloud save
+    // Badge Book "Get it!": open the certificate (it also needs all 62 rules, else a friendly toast).
+    onCertificate: () => { refreshCertificate(); badges.close(); openCertificate(); }
   });
   function openBadgeBook() {
     if (dialogue.isOpen) dialogue.close();
@@ -366,7 +372,51 @@ function init() {
   }
   $('#badge-button').addEventListener('click', () => (badges.isOpen ? badges.close() : openBadgeBook()));
   // Cloud restore (returning player) or Switch Player: re-read the saved rules and badges and refresh the HUD at once.
-  addEventListener('cloudProgressLoaded', () => { loadDiscovered(); renderProgress(true); badges.reload(); });
+  // A restore is not a "mission complete" moment: only real play (reading a rule, winning a badge) can trigger it.
+  addEventListener('cloudProgressLoaded', () => {
+    restoring = true;
+    try { loadDiscovered(); renderProgress(true); badges.reload(); } finally { restoring = false; }
+    wasComplete = isMissionComplete();
+    refreshCertificate(); // a returning player who already finished gets the 🎓 button back at once
+  });
+  // Login / Switch Player / new nickname: the certificate belongs to the player who is playing.
+  addEventListener('playerProfileReady', () => refreshCertificate());
+  addEventListener('playerProfileChanged', () => refreshCertificate());
+  setTimeout(refreshCertificate, 0);
+
+  // ---------- 🎉 Mission Complete: 12/12 badges + 62/62 rules ----------
+  // The first time both are full: force a cloud sync (no 2 s wait), play a fanfare and open the
+  // Leaderboard with a celebration banner. Saved per player in localStorage, so a reload never repeats it.
+  const MISSION_KEY = 'island-kingdom:mission-complete:v1';
+  const missionPlayer = () => String(getPlayerProfile()?.nickname ?? '').trim().toLowerCase() || '_guest';
+  const readMission = () => { try { const v = JSON.parse(localStorage.getItem(MISSION_KEY) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
+  const isMissionComplete = () => discovered.size >= TOTAL_RULES && badges.count() >= badges.total;
+  let restoring = false, wasComplete = isMissionComplete();
+  function checkMissionComplete() {
+    if (restoring) return;
+    const now = isMissionComplete(), before = wasComplete;
+    wasComplete = now;
+    refreshCertificate();
+    if (!now || before) return;
+    const done = readMission(), who = missionPlayer();
+    if (done[who]) return;
+    done[who] = Date.now();
+    try { localStorage.setItem(MISSION_KEY, JSON.stringify(done)); } catch { /* ignore */ }
+    // Forced sync right now. If an older save is still on its way, send once more after it,
+    // so the sheet surely gets the perfect score before the board loads.
+    const saved = (async () => { let ok = await syncNow(); if (syncPending()) ok = await syncNow(); return ok; })();
+    window.dispatchEvent(new CustomEvent('missionComplete', { detail: { player: who } }));
+    // Wait a moment so the last badge / rule toast and chime can play first.
+    setTimeout(() => {
+      if (card.isOpen) card.close();
+      if (badges.isOpen) badges.close();
+      if (dialogue.isOpen) dialogue.close();
+      for (const game of miniGames) if (game.isOpen) game.close();
+      sfx.fanfare();
+      // 🎓 View My Certificate in the banner, or closing this board, opens the certificate.
+      showMissionComplete({ waitFor: saved, onCertificate: () => openCertificate() });
+    }, 1600);
+  }
   addEventListener('islandToast', event => showToast(event.detail?.text ?? '', Boolean(event.detail?.celebrate)));
   // Let Pip the owl guide fly the camera and read the player's progress.
   connectAnimalGuide({ goToView, badges, discoveredCount: () => discovered.size, totalRules: TOTAL_RULES });
@@ -376,6 +426,8 @@ function init() {
   const dialogue = createDialogueUI($('#dialogue'));
   const card = createGuideCard($('#guide'), {
     onClose: () => { selected = null; refreshMaterials(); },
+    // A new rule counts only here: after 5 s of reading + a passing reflection (guideCard.js).
+    onRead: id => markRuleRead(id),
     onNext: () => {
       const next = ordered.find(o => !discovered.has(o.userData.id));
       if (next) openLandmark(next);
@@ -422,8 +474,7 @@ function init() {
     if (zombie.isOpen) zombie.close();
     const id = item.userData.id, isNew = !discovered.has(id);
     selected = item; refreshMaterials();
-    if (isNew) { discovered.add(id); save(); scheduleSync(); }
-    renderProgress(isNew);
+    // Not counted yet: the card runs the 5 s reading countdown + reflection, then calls markRuleRead.
     sfx.discover(isNew);
     const remaining = TOTAL_RULES - discovered.size;
     card.show(item, { isNew, remaining, quiz: id === QUIZ_LANDMARK_ID, sorter: id === SORTER_LANDMARK_ID,
@@ -432,10 +483,19 @@ function init() {
       posture: item === postureLandmark, detox: item === detoxLandmark });
     const box = new THREE.Box3().setFromObject(item), mid = box.getCenter(new THREE.Vector3());
     focusOn(new THREE.Vector3(mid.x, 0, mid.z), 21, Math.min(1.5, box.max.y * .4));
-    if (isNew) {
-      if (remaining === 0) showToast(`You found all ${TOTAL_RULES} rules! You are a Cyber Safety Champion!`, true);
-      else showToast(`New rule found! ${discovered.size} / ${TOTAL_RULES}`);
+    if (isNew) showToast('📖 New rule! Read it carefully, then share how you feel.');
+  }
+
+  // Called by the rule card once a new rule is really read. Returns the rules still left.
+  function markRuleRead(id) {
+    if (!discovered.has(id)) {
+      discovered.add(id); save(); scheduleSync(); // +10 pts, background cloud sync
+      renderProgress(true);
+      if (discovered.size >= TOTAL_RULES) showToast(`You found all ${TOTAL_RULES} rules! You are a Cyber Safety Champion!`, true);
+      else showToast(`✅ +10 pts! Rule ${discovered.size} / ${TOTAL_RULES}`);
+      checkMissionComplete();
     }
+    return TOTAL_RULES - discovered.size;
   }
 
   function talkTo(npc) {

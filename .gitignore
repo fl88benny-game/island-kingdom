@@ -12,3 +12,4 @@ desktop.ini
 *.png
 # ...but the 3D clay avatar pictures are part of the site
 !app/assets/avatars/*.png
+!app/assets/avatars/celebration/*.png

@@ -19,8 +19,9 @@ function toRow(entry) {
   return { nickname: String(entry.nickname ?? entry.name ?? '?'), avatar: entry.avatar ?? entry.avatarId, badges, rules, visitDays, score };
 }
 
-let root = null, list = null, statusEl = null, refreshBtn = null, openBtn = null, mineEl = null;
+let root = null, list = null, statusEl = null, refreshBtn = null, openBtn = null, mineEl = null, bannerEl = null;
 let open = false, loading = false, lastFocus = null;
+let afterCelebrate = null; // first full clear: opens the certificate when this board closes
 
 function rowHTML(row, rank, me) {
   const a = getAvatar(row.avatar);
@@ -46,8 +47,9 @@ function renderMine(found) {
   mineEl.innerHTML = `Not on the board yet? Keep exploring, <b>${esc(me.nickname)}</b>! Your score: <b>⭐ ${c.score.toLocaleString('en-US')} pts</b>`;
 }
 
-async function load() {
-  if (loading) return;
+// waitFor: a save that must reach the sheet first (the Mission Complete forced sync).
+async function load(waitFor = null) {
+  if (loading && !waitFor) return;
   loading = true;
   refreshBtn.disabled = true;
   refreshBtn.classList.add('spinning');
@@ -56,7 +58,11 @@ async function load() {
   statusEl.textContent = '⏳ Loading...';
   try {
     // A save may still be waiting (2 s debounce): send it first so your own row is up to date.
-    if (syncPending()) await Promise.race([syncNow(), new Promise(r => setTimeout(r, 5000))]);
+    if (waitFor) {
+      statusEl.textContent = '☁️ Saving your perfect score...';
+      await Promise.race([waitFor, new Promise(r => setTimeout(r, 10000))]);
+      statusEl.textContent = '⏳ Loading...';
+    } else if (syncPending()) await Promise.race([syncNow(), new Promise(r => setTimeout(r, 5000))]);
     const rows = (await fetchLeaderboard()).map(toRow).sort((a, b) => b.score - a.score).slice(0, TOP);
     const me = getPlayerProfile();
     let found = false;
@@ -81,7 +87,20 @@ async function load() {
   }
 }
 
-export function openLeaderboard() {
+// 🎉 First full clear (12/12 badges + 62/62 rules): called once by main.js.
+// Shows the celebration banner on top, opens the board (or refreshes it if it is open)
+// and waits for the forced cloud sync, so the player sees their new rank at once.
+// onCertificate: called once when the player taps 🎓 View My Certificate or closes this board.
+export function showMissionComplete({ waitFor = null, onCertificate = null } = {}) {
+  if (!root) return;
+  bannerEl.hidden = false;
+  afterCelebrate = onCertificate;
+  bannerEl.querySelector('.lb-cert-btn').hidden = !onCertificate;
+  if (open) load(waitFor);
+  else openLeaderboard({ waitFor });
+}
+
+export function openLeaderboard({ waitFor = null } = {}) {
   if (open || !root) return;
   open = true;
   lastFocus = document.activeElement;
@@ -90,16 +109,19 @@ export function openLeaderboard() {
   openBtn?.setAttribute('aria-expanded', 'true');
   sfx.click();
   root.querySelector('.lb-close').focus({ preventScroll: true });
-  load();
+  load(waitFor);
 }
 
 export function closeLeaderboard() {
   if (!open) return;
   open = false;
+  bannerEl.hidden = true; // the celebration banner is for that one opening only
   root.classList.remove('open');
   root.setAttribute('aria-hidden', 'true');
   openBtn?.setAttribute('aria-expanded', 'false');
   if (lastFocus instanceof HTMLElement && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
+  // First full clear: closing the board leads straight to the 🎓 certificate.
+  const next = afterCelebrate; afterCelebrate = null; next?.();
 }
 
 export function initLeaderboard({ button } = {}) {
@@ -122,6 +144,10 @@ export function initLeaderboard({ button } = {}) {
           <button type="button" class="lb-close" data-lb="close" aria-label="Close the leaderboard">✕</button>
         </div>
       </header>
+      <div class="lb-celebrate" role="status" hidden>
+        <p class="lb-celebrate-title">🎉 Mission Complete! You mastered all 62 Rules &amp; 12 Badges!</p>
+        <button type="button" class="btn btn-primary lb-cert-btn" data-lb="certificate" hidden>🎓 View My Certificate</button>
+      </div>
       <p class="lb-status" role="status" aria-live="polite"></p>
       <ol class="lb-list" aria-labelledby="lb-title"></ol>
       <p class="lb-mine" hidden></p>
@@ -131,17 +157,18 @@ export function initLeaderboard({ button } = {}) {
   statusEl = root.querySelector('.lb-status');
   refreshBtn = root.querySelector('.lb-refresh');
   mineEl = root.querySelector('.lb-mine');
+  bannerEl = root.querySelector('.lb-celebrate');
   watchImgFail(list);
   root.addEventListener('click', event => {
     const action = event.target.closest('[data-lb]')?.dataset.lb;
-    if (action === 'close') closeLeaderboard();
+    if (action === 'close' || action === 'certificate') closeLeaderboard(); // certificate: closing opens it
     else if (action === 'refresh') { sfx.click(); load(); }
   });
   // Escape closes; keys stay inside the window and do not reach the game.
   root.addEventListener('keydown', event => {
     if (event.key === 'Escape') { event.preventDefault(); closeLeaderboard(); }
     else if (event.key === 'Tab') {
-      const items = [...root.querySelectorAll('.lb-actions button')].filter(b => !b.disabled);
+      const items = [...root.querySelectorAll('.lb-actions button, .lb-cert-btn')].filter(b => !b.disabled && !b.hidden && !b.closest('[hidden]'));
       const first = items[0], last = items[items.length - 1];
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
@@ -149,5 +176,5 @@ export function initLeaderboard({ button } = {}) {
     event.stopPropagation();
   });
   button?.addEventListener('click', () => (open ? closeLeaderboard() : openLeaderboard()));
-  window.__leaderboard = { open: openLeaderboard, close: closeLeaderboard, refresh: load, get isOpen() { return open; } };
+  window.__leaderboard = { open: openLeaderboard, celebrate: showMissionComplete, close: closeLeaderboard, refresh: load, get isOpen() { return open; } };
 }
