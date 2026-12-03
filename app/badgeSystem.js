@@ -46,11 +46,15 @@ const escapeHTML = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<':
 export function createBadgeSystem({ root, button, toast, onChange, onCertificate } = {}) {
   const byId = Object.fromEntries(BADGES.map(b => [b.id, b]));
   let state = { unlocked: {}, progress: {} };
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-    if (saved && typeof saved === 'object') state = { unlocked: saved.unlocked || {}, progress: saved.progress || {} };
-    for (const [id, key] of Object.entries(OLD_KEYS)) if (localStorage.getItem(key) === '1') state.unlocked[id] ||= Date.now();
-  } catch { /* private mode: badges last for this visit only */ }
+  function load() {
+    state = { unlocked: {}, progress: {} };
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+      if (saved && typeof saved === 'object') state = { unlocked: saved.unlocked || {}, progress: saved.progress || {} };
+      for (const [id, key] of Object.entries(OLD_KEYS)) if (localStorage.getItem(key) === '1') state.unlocked[id] ||= Date.now();
+    } catch { /* private mode: badges last for this visit only */ }
+  }
+  load();
 
   const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch { /* ignore */ } };
   const isUnlocked = id => Boolean(state.unlocked[id]);
@@ -193,8 +197,11 @@ export function createBadgeSystem({ root, button, toast, onChange, onCertificate
 
   function reset() { state = { unlocked: {}, progress: {} }; save(); try { Object.values(OLD_KEYS).forEach(k => localStorage.removeItem(k)); } catch { /* ignore */ } render(); }
 
+  // Re-reads the saved badges (after a cloud restore or a player switch). No celebration, just a fresh look.
+  function reload() { load(); justUnlocked = null; render(); }
+
   const api = {
-    BADGES, unlock, addProgress, isUnlocked, progressOf, count, open: openBook, close, reset,
+    BADGES, unlock, addProgress, isUnlocked, progressOf, count, open: openBook, close, reset, reload,
     get isOpen() { return open; },
     get total() { return BADGES.length; }
   };

@@ -10,3 +10,5 @@ desktop.ini
 # Verification screenshots (not used by the site)
 *.jpg
 *.png
+# ...but the 3D clay avatar pictures are part of the site
+!app/assets/avatars/*.png

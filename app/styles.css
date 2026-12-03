@@ -1074,3 +1074,166 @@ body:has(.dialogue.open, .stranger-chat.open, .gamer-chat.open, .witch-chat.open
 .player-guide .player-avatar { width: 34px; height: 34px; font-size: 21px; box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px var(--accent), 0 2px 6px rgba(90,70,54,.15); }
 .player-guide-label { font-size: 11px; font-weight: 900; line-height: 1.1; color: var(--ink-soft); width: min-content; text-align: right; }
 @media (max-width: 480px) { .player-row { margin: 0 0 8px; } }
+
+/* ---------- 3D clay avatar pictures (app/assets/avatars/avatar_<id>.png) ---------- */
+/* Every round holder crops its picture into a circle without stretching it. */
+.avatar-img, .pip-img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%;
+  -webkit-user-drag: none; user-select: none; pointer-events: none; }
+/* If a picture cannot load, show the old emoji instead (holders carry data-emoji). */
+.img-failed > img { display: none; }
+.img-failed::after { content: attr(data-emoji); line-height: 1; }
+
+/* Welcome window: 6 round pictures. */
+.avatar-pic { display: block; width: 100%; max-width: 54px; aspect-ratio: 1; margin-bottom: 2px; border-radius: 50%; overflow: hidden;
+  font-size: 30px; display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 30%, #fff, #ffeccc); box-shadow: inset 0 0 0 2px #fff, 0 3px 6px rgba(90,70,54,.18); }
+.avatar-option:hover .avatar-pic { animation: avatar-hop .5s cubic-bezier(.3,1.6,.6,1); }
+.avatar-option.selected .avatar-pic { box-shadow: inset 0 0 0 2px #fff, 0 0 0 3px var(--accent), 0 4px 10px rgba(224,146,44,.3); }
+.avatar-option.boing .avatar-pic { animation: avatar-boing .55s cubic-bezier(.3,1.6,.6,1); }
+@keyframes avatar-hop { 0%,100% { translate: 0 0; } 45% { translate: 0 -5px; } }
+@keyframes avatar-boing { 0% { scale: 1; } 30% { scale: 1.12 .9; translate: 0 2px; } 55% { scale: .94 1.1; translate: 0 -6px; } 80% { scale: 1.03 .98; translate: 0 0; } 100% { scale: 1; } }
+
+/* HUD "Your Guide" badge: small round picture. */
+.player-avatar { overflow: hidden; }
+.player-guide .player-avatar { width: 36px; height: 36px; }
+
+/* Corner guide: a big clay mascot with a soft white rim and a 3D shadow. */
+.pip-avatar { width: 84px; height: 84px; overflow: visible; border: 4px solid #fff;
+  background: radial-gradient(circle at 35% 28%, #fffdf6, #ffe7bd 75%);
+  box-shadow: 0 0 0 1px rgba(90,70,54,.08), 0 3px 0 #ecd9bd, 0 12px 22px rgba(90,70,54,.28), inset 0 -6px 10px rgba(200,150,80,.18);
+  animation: pip-idle 2.8s ease-in-out infinite; }
+.pip-face { width: 100%; height: 100%; display: grid; place-items: center; border-radius: 50%; overflow: hidden; font-size: 44px; }
+.pip-avatar:hover { transform: none; animation: pip-boing .55s cubic-bezier(.3,1.6,.6,1), pip-idle 2.8s ease-in-out .55s infinite; }
+.pip-avatar:active { transform: scale(.94); }
+.pip-guide.expanded .pip-avatar { animation: pip-boing .55s cubic-bezier(.3,1.6,.6,1), pip-idle 2.8s ease-in-out .55s infinite; }
+.pip-guide.hop .pip-avatar { animation: pip-hop .6s ease, pip-idle 2.8s ease-in-out .6s infinite; }
+/* Idle: rests, then one soft little bounce (with a tiny squash) every 2.8 s. */
+@keyframes pip-idle {
+  0%, 55%, 100% { translate: 0 0; scale: 1; }
+  62% { translate: 0 1px; scale: 1.04 .96; }
+  72% { translate: 0 -7px; scale: .98 1.03; }
+  82% { translate: 0 0; scale: 1.02 .98; }
+  90% { translate: 0 -2px; scale: 1; }
+}
+@keyframes pip-boing { 0% { scale: 1; } 30% { scale: 1.12 .9; } 55% { scale: .94 1.08; translate: 0 -8px; } 80% { scale: 1.03 .98; translate: 0 0; } 100% { scale: 1; } }
+.pip-bubble { max-width: calc(100vw - 2 * var(--gutter) - 98px); }
+@media (max-width: 720px) {
+  .pip-avatar { width: 66px; height: 66px; }
+  .pip-face { font-size: 34px; }
+  .pip-bubble { max-width: calc(100vw - 2 * var(--gutter) - 80px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pip-avatar, .pip-avatar:hover, .pip-guide.expanded .pip-avatar, .pip-guide.hop .pip-avatar,
+  .avatar-option:hover .avatar-pic, .avatar-option.boing .avatar-pic { animation: none; }
+}
+
+/* ---------- Cloud save login: nickname + 5-digit PIN ---------- */
+.profile-login[hidden], .profile-current[hidden], .profile-switch[hidden] { display: none; }
+.profile-fields { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; text-align: left; }
+.profile-field .profile-label { margin-bottom: 6px; }
+.profile-fields .profile-input { padding: 11px 12px; font-size: 16px; }
+.pin-wrap { position: relative; }
+.pin-input { padding-right: 40px !important; letter-spacing: 3px; font-variant-numeric: tabular-nums; }
+.pin-input::placeholder { letter-spacing: 0; }
+.pin-toggle { position: absolute; right: 6px; top: 50%; translate: 0 -50%; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; font-size: 16px; cursor: pointer; }
+.pin-toggle:hover { background: var(--cream-2); }
+.profile-note { margin: 10px 2px 0; font-size: 13px; font-weight: 700; line-height: 1.45; color: var(--ink-soft); }
+.profile-current { margin: 0 0 4px; font-size: 16px; font-weight: 800; color: var(--ink-soft); }
+.profile-current b { color: var(--ink); font-weight: 900; }
+.profile-start:disabled { cursor: progress; filter: saturate(.7); transform: none; }
+.profile-start.loading { animation: profile-loading 1s ease-in-out infinite; }
+@keyframes profile-loading { 50% { opacity: .75; } }
+.profile-switch { width: 100%; margin-top: 12px; padding: 10px 16px; border: 2px solid var(--line); border-radius: 99px; background: #fff;
+  color: var(--ink); font: inherit; font-size: 15px; font-weight: 900; cursor: pointer; transition: transform .12s, background .15s; }
+.profile-switch:hover { background: var(--cream-2); transform: translateY(-1px); }
+.profile-switch:disabled { cursor: progress; opacity: .7; transform: none; }
+@media (max-width: 480px) { .profile-fields { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .profile-start.loading { animation: none; } }
+
+/* ---------- 🏆 Leaderboard button (top-right panel) + window ---------- */
+.leaderboard-button { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 38px; margin: 0 0 12px; padding: 6px 12px;
+  border: 0; border-radius: 99px; font: inherit; font-size: 15px; font-weight: 900; color: #6b4a12; cursor: pointer;
+  background: linear-gradient(#ffe08a, #f6c04f); box-shadow: 0 3px 0 #d69a2c, 0 6px 12px rgba(224,146,44,.22); transition: transform .12s, box-shadow .12s; }
+.leaderboard-button span { font-size: 18px; line-height: 1; }
+.leaderboard-button:hover { transform: translateY(-1px); }
+.leaderboard-button:active { transform: translateY(2px); box-shadow: 0 1px 0 #d69a2c, 0 3px 6px rgba(224,146,44,.22); }
+.leaderboard-button:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+
+.lb-modal { position: fixed; inset: 0; z-index: 25; display: grid; place-items: center; padding: var(--gutter);
+  pointer-events: none; opacity: 0; transition: opacity .25s; }
+.lb-modal.open { pointer-events: auto; opacity: 1; }
+.lb-backdrop { position: absolute; inset: 0; background: rgba(70, 55, 40, .38); backdrop-filter: blur(4px); }
+.lb-window { position: relative; display: flex; flex-direction: column; width: min(640px, 100%); max-height: calc(100dvh - 2 * var(--gutter));
+  padding: 20px 20px 16px; background: var(--cream); border: 4px solid #fff; border-radius: 30px;
+  box-shadow: 0 0 0 3px var(--accent), 0 24px 60px rgba(70,55,40,.32);
+  transform: translateY(20px) scale(.95); transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
+.lb-modal.open .lb-window { transform: none; }
+.lb-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.lb-head h2 { margin: 0; font-size: 21px; line-height: 1.2; font-weight: 900; }
+.lb-sub { margin: 4px 0 0; font-size: 13px; font-weight: 800; color: var(--ink-soft); }
+.lb-actions { display: flex; gap: 6px; flex: none; }
+.lb-refresh { min-height: 34px; padding: 4px 12px; border: 2px solid var(--line); border-radius: 99px; background: #fff; color: var(--ink);
+  font: inherit; font-size: 13px; font-weight: 900; cursor: pointer; }
+.lb-refresh:hover { background: var(--cream-2); }
+.lb-refresh:disabled { opacity: .6; cursor: progress; }
+.lb-close { width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: var(--cream-2); color: var(--ink-soft);
+  font-size: 15px; font-weight: 900; cursor: pointer; }
+.lb-close:hover { background: var(--line); color: var(--ink); }
+.lb-status { margin: 6px 0; padding: 18px 10px; text-align: center; font-size: 15px; font-weight: 800; color: var(--ink-soft); }
+.lb-status[hidden] { display: none; }
+.lb-status.error { color: var(--hazard); }
+.lb-list { flex: 1 1 auto; min-height: 0; margin: 0; padding: 2px 4px 4px; list-style: none; overflow-y: auto; display: grid; gap: 6px; align-content: start; }
+.lb-row { display: grid; grid-template-columns: 34px 40px minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 6px 10px;
+  background: #fff; border: 2px solid transparent; border-radius: 18px; box-shadow: 0 2px 5px rgba(90,70,54,.08); }
+.lb-row.top { background: #fff8e4; }
+.lb-row.me { border-color: var(--accent-deep); background: #fff1cf; box-shadow: 0 0 0 3px rgba(242,184,75,.3), 0 4px 10px rgba(224,146,44,.2); }
+.lb-rank { text-align: center; font-size: 16px; font-weight: 900; color: var(--ink-soft); }
+.lb-row.top .lb-rank { font-size: 24px; line-height: 1; }
+.lb-avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; font-size: 24px;
+  background: radial-gradient(circle at 35% 30%, #fff, #ffeccc); box-shadow: inset 0 0 0 2px #fff, 0 2px 5px rgba(90,70,54,.18); }
+.lb-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.lb-name b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 900; }
+.lb-you { flex: none; padding: 1px 7px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 10px; font-style: normal;
+  font-weight: 900; letter-spacing: .5px; text-transform: uppercase; }
+.lb-stats { display: flex; gap: 8px; font-size: 12px; font-weight: 800; color: var(--ink-soft); white-space: nowrap; }
+.lb-score { padding: 3px 10px; border-radius: 99px; background: #fff3cf; color: #8a5a0e; font-size: 14px; font-weight: 900; white-space: nowrap; }
+.lb-mine { margin: 10px 0 0; padding: 8px 12px; border-radius: 14px; background: var(--cream-2); text-align: center; font-size: 13px; font-weight: 800; }
+.lb-mine[hidden] { display: none; }
+@media (max-width: 560px) {
+  .lb-window { padding: 16px 12px 12px; border-radius: 24px; }
+  .lb-head h2 { font-size: 17px; }
+  .lb-row { grid-template-columns: 28px 34px minmax(0, 1fr) auto; row-gap: 2px; padding: 6px 8px; }
+  .lb-avatar { width: 34px; height: 34px; }
+  .lb-stats { grid-column: 3 / -1; grid-row: 2; gap: 6px; font-size: 11px; }
+  .lb-score { font-size: 12px; padding: 2px 8px; }
+}
+@media (max-width: 720px) {
+  .leaderboard-button { min-height: 32px; margin-bottom: 6px; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .lb-modal, .lb-window { transition: none; } }
+
+/* ---------- Welcome window: wider, with more room between the 6 avatars ---------- */
+.profile-window { width: min(700px, 92vw); padding: 30px 34px 26px; }
+.avatar-grid { gap: 14px; margin-bottom: 22px; }
+.avatar-option { padding: 12px 8px 10px; }
+.avatar-pic { max-width: 66px; }
+.avatar-option.selected { transform: scale(1.08); }
+.profile-fields { gap: 14px; }
+/* Narrow screens (phones, small tablets in portrait): 3 × 2 rows. */
+@media (max-width: 600px) {
+  .profile-window { width: 92vw; padding: 22px 16px 18px; }
+  .avatar-grid { grid-template-columns: repeat(3, 1fr); gap: 12px 10px; }
+  .avatar-option { padding: 10px 6px 8px; }
+  .avatar-pic { max-width: 60px; }
+}
+
+/* No avatar picked yet (first visit): a soft wiggle invites the player to choose one. */
+.avatar-grid.none-picked .avatar-option { animation: avatar-invite 2.4s ease-in-out infinite; }
+.avatar-grid.none-picked .avatar-option:nth-child(2) { animation-delay: .15s; }
+.avatar-grid.none-picked .avatar-option:nth-child(3) { animation-delay: .3s; }
+.avatar-grid.none-picked .avatar-option:nth-child(4) { animation-delay: .45s; }
+.avatar-grid.none-picked .avatar-option:nth-child(5) { animation-delay: .6s; }
+.avatar-grid.none-picked .avatar-option:nth-child(6) { animation-delay: .75s; }
+@keyframes avatar-invite { 0%, 70%, 100% { translate: 0 0; } 80% { translate: 0 -4px; } 90% { translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .avatar-grid.none-picked .avatar-option { animation: none; } }

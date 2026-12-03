@@ -48,6 +48,8 @@
 
   <!-- Top right: time of day & camera views -->
   <aside class="hud hud-controls" aria-label="World controls">
+    <!-- Cross-device leaderboard (cloud save). Opens app/leaderboard.js -->
+    <button id="leaderboard-button" class="leaderboard-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="leaderboard"><span aria-hidden="true">🏆</span> Leaderboard</button>
     <div class="time-row">
       <label for="time">Time of Day</label>
       <output id="clock" for="time">15:00</output>

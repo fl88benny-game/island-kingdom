@@ -1,5 +1,6 @@
 // Animal Guide Mascot: a little animal guide sits in the bottom-left corner.
-// The guide is the same animal the player picked in the welcome window (🦉 Pip by default).
+// The guide is the same animal the player picked in the welcome window (Pip the owl by default),
+// shown with its 3D clay picture from app/assets/avatars/.
 // - First visit (or until the tour is done): a 4-step welcome tour, starting right after the player
 //   sets a nickname (playerProfileReady).
 // - After the tour: click Pip for a random tip, quick jumps to Social Media / Digital Wellbeing,
@@ -14,7 +15,7 @@
 //   window.__animalGuide                -> { open, collapse, replay, step, isDone, resetGuide } (test hook)
 
 import { sfx } from './audioSystem.js';
-import { getPlayerProfile, whenPlayerProfileReady, AVATARS } from './playerProfile.js';
+import { getPlayerProfile, whenPlayerProfileReady, getAvatar, toAvatarId, watchImgFail } from './playerProfile.js';
 
 export const GUIDE_DONE_KEY = 'island_kingdom_guide_done';
 
@@ -25,20 +26,21 @@ const ZONES = {
 
 // One guide for each avatar in playerProfile.js (AVATARS). The guide is the player's pet buddy:
 // the player is "You" (HUD card, with their nickname); the guide has its own pet name.
+// Keyed by avatarId; the picture comes from playerProfile.js (app/assets/avatars/avatar_<id>.png).
 const GUIDES = {
-  '🦊': { kind: 'fox', pet: 'fox friend' },
-  '🐱': { kind: 'cat', pet: 'kitty friend' },
-  '🐶': { kind: 'dog', pet: 'puppy buddy' },
-  '🐰': { kind: 'bunny', pet: 'bunny friend' },
-  '🐼': { kind: 'panda', pet: 'panda pal' },
-  '🦉': { kind: 'owl', pet: 'owl friend' }
+  fox: { kind: 'fox', pet: 'fox friend' },
+  cat: { kind: 'cat', pet: 'kitty friend' },
+  dog: { kind: 'dog', pet: 'puppy buddy' },
+  rabbit: { kind: 'rabbit', pet: 'bunny friend' },
+  panda: { kind: 'panda', pet: 'panda pal' },
+  owl: { kind: 'owl', pet: 'owl friend' }
 };
-const DEFAULT_GUIDE = '🦉';
+const DEFAULT_GUIDE = 'owl'; // Pip
 function currentGuide() {
-  const emoji = GUIDES[getPlayerProfile()?.avatar] ? getPlayerProfile().avatar : DEFAULT_GUIDE;
-  // The pet name comes from the avatar picker, so both places always match.
-  const name = AVATARS.find(a => a.emoji === emoji)?.petName ?? 'Pip';
-  return { emoji, name, ...GUIDES[emoji] };
+  const id = toAvatarId(getPlayerProfile()?.avatarId) ?? DEFAULT_GUIDE;
+  // Name, emoji and picture come from the avatar picker, so both places always match.
+  const a = getAvatar(id);
+  return { id, emoji: a.emoji, image: a.image, name: a.petName, ...GUIDES[id] };
 }
 
 const STEPS = [
@@ -157,7 +159,10 @@ const guideLabel = () => { const g = currentGuide(); return `${g.name}, ${nickna
 function applyGuideLook() {
   if (!root) return;
   const g = currentGuide();
-  root.querySelector('.pip-face').textContent = g.emoji;
+  const face = root.querySelector('.pip-face');
+  const img = face.querySelector('img');
+  if (img.dataset.avatarId !== g.id) { img.src = g.image; img.dataset.avatarId = g.id; face.classList.remove('img-failed'); }
+  face.dataset.emoji = g.emoji;
   root.querySelector('.pip-name b').textContent = g.name;
   root.querySelector('.pip-owner').textContent = `${nickname()}'s pet`;
   root.setAttribute('aria-label', guideLabel());
@@ -218,9 +223,10 @@ export function initAnimalGuide() {
       <div class="pip-nav"></div>
     </div>
     <button type="button" class="pip-avatar" data-pip="avatar" aria-controls="pip-bubble" aria-expanded="false" aria-label="Pip the owl guide. Click for a tip">
-      <span class="pip-face" aria-hidden="true">🦉</span>
+      <span class="pip-face" aria-hidden="true"><img class="pip-img" alt="" draggable="false" decoding="async"></span>
     </button>`;
   document.body.append(root);
+  watchImgFail(root);
   bubble = root.querySelector('.pip-bubble');
   textEl = root.querySelector('.pip-text');
   stepEl = root.querySelector('.pip-step');

@@ -27,6 +27,8 @@ import { createBadgeSystem } from './badgeSystem.js';
 import { initAudio, sfx, audioState } from './audioSystem.js';
 import { initPlayerProfile } from './playerProfile.js';
 import { initAnimalGuide, connectAnimalGuide } from './animalGuide.js';
+import { initCloudSync, scheduleSync } from './cloudSync.js';
+import { initLeaderboard } from './leaderboard.js';
 
 const $ = sel => document.querySelector(sel);
 const status = $('#status');
@@ -39,8 +41,12 @@ try { init(); } catch (error) {
 
 // Music and sound switches work even if the 3D world fails to load.
 initAudio({ musicButton: $('#music-toggle'), sfxButton: $('#sfx-toggle') });
-// Player name card + first-visit welcome window (works even if the 3D world fails to load).
+// Cloud save: daily check-in + auto sync (2 s debounce). Starts before the profile so it hears 'playerProfileReady'.
+initCloudSync();
+// Player name card + login window: nickname + 5-digit PIN (works even if the 3D world fails to load).
 initPlayerProfile({ mount: $('.hud-title') });
+// 🏆 Leaderboard button (top right) and window.
+initLeaderboard({ button: $('#leaderboard-button') });
 // Pip the owl guide (bottom-left): 4-step welcome tour, then tips and quick island jumps.
 initAnimalGuide();
 
@@ -187,7 +193,11 @@ function init() {
   // ---------- Discovery progress ----------
   const STORAGE_KEY = 'cyber-safety-archipelago:discovered:v1';
   const discovered = new Set();
-  try { JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]').forEach(id => { if (SAFETY_GUIDE[id]) discovered.add(id); }); } catch { /* private mode */ }
+  const loadDiscovered = () => {
+    discovered.clear();
+    try { JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]').forEach(id => { if (SAFETY_GUIDE[id]) discovered.add(id); }); } catch { /* private mode */ }
+  };
+  loadDiscovered();
   const save = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...discovered])); } catch { /* ignore */ } };
 
   const ordered = Object.keys(ISLANDS)
@@ -262,7 +272,7 @@ function init() {
     $('#rulebook').hidden = !open;
   }
   $('#reset-progress').addEventListener('click', () => {
-    discovered.clear(); save(); renderProgress(); showToast('All clear! Start again and have fun!');
+    discovered.clear(); save(); renderProgress(); scheduleSync(); showToast('All clear! Start again and have fun!');
   });
   renderProgress();
 
@@ -341,6 +351,7 @@ function init() {
   // ---------- Digital Citizen Badge Book (12 slots, saved in this browser) ----------
   const badges = createBadgeSystem({
     root: $('#badge-book'), button: $('#badge-button'), toast: showToast,
+    onChange: () => scheduleSync(), // a new badge or badge step goes to the cloud save
     // Hook for later: download the certificate when all 12 badges are collected.
     onCertificate: () => showToast('🏆 Certificate download is coming soon!', true)
   });
@@ -354,6 +365,9 @@ function init() {
     badges.open();
   }
   $('#badge-button').addEventListener('click', () => (badges.isOpen ? badges.close() : openBadgeBook()));
+  // Cloud restore (returning player) or Switch Player: re-read the saved rules and badges and refresh the HUD at once.
+  addEventListener('cloudProgressLoaded', () => { loadDiscovered(); renderProgress(true); badges.reload(); });
+  addEventListener('islandToast', event => showToast(event.detail?.text ?? '', Boolean(event.detail?.celebrate)));
   // Let Pip the owl guide fly the camera and read the player's progress.
   connectAnimalGuide({ goToView, badges, discoveredCount: () => discovered.size, totalRules: TOTAL_RULES });
 
@@ -408,7 +422,7 @@ function init() {
     if (zombie.isOpen) zombie.close();
     const id = item.userData.id, isNew = !discovered.has(id);
     selected = item; refreshMaterials();
-    if (isNew) { discovered.add(id); save(); }
+    if (isNew) { discovered.add(id); save(); scheduleSync(); }
     renderProgress(isNew);
     sfx.discover(isNew);
     const remaining = TOTAL_RULES - discovered.size;
